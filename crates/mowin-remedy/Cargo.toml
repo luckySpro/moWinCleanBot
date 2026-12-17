@@ -1,5 +1,23 @@
 [package]
 name = "mowin-remedy"
+description = "墨小净修复执行器：执行前备份、隔离区、撤销日志、系统还原点。平台操作抽象为 SystemOps，可用内存实现测试。"
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
 [dependencies]
+mowin-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+time.workspace = true
+tracing.workspace = true
+mowin-win.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Restore"] }
+
+[dev-dependencies]
+serde_json.workspace = true

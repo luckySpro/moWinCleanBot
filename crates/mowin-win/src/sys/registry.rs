@@ -314,3 +314,9 @@ pub fn reset_proxy() -> std::io::Result<()> {
         r => r,
     }
 }
+
+pub fn set_dword(key: &str, value: &str, data: u32) -> std::io::Result<()> {
+    let (root, sub) = split_root(key).ok_or_else(|| std::io::Error::other("无效的注册表根"))?;
+    root.open_subkey_with_flags(sub, KEY_SET_VALUE)?
+        .set_value(value, &data)
+}
