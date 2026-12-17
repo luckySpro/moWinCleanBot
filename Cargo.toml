@@ -7,6 +7,7 @@ members = [
   "crates/mowin-remedy",
   "crates/mowin-helper",
   "crates/mowin-rulepack",
+  "server",
   "app/src-tauri",
 ]
 # Linux 上没有 WebView2/WebKit 依赖时，默认只构建核心 crate；界面外壳在 Windows CI 上构建
@@ -17,6 +18,7 @@ default-members = [
   "crates/mowin-remedy",
   "crates/mowin-helper",
   "crates/mowin-rulepack",
+  "server",
 ]
 
 [workspace.package]

@@ -17,6 +17,10 @@ ed25519-dalek.workspace = true
 base64.workspace = true
 minisign-verify = "0.2"
 semver = "1"
+ureq = { version = "2", features = ["json"], optional = true }
+
+[features]
+http = ["dep:ureq"]
 
 [dev-dependencies]
 minisign = "0.7"
