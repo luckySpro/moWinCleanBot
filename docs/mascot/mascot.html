@@ -44,7 +44,7 @@ section { margin-top: 40px; }
 /* ---------- 形象展示 ---------- */
 .hero { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 28px; align-items: center;
   background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px 28px; }
-.hero .bot { max-width: 260px; }
+.hero .bot { max-width: 270px; }
 .spec { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 16px; font-size: 14px; }
 .spec dt { color: var(--text-3); } .spec dd { margin: 0; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
@@ -52,76 +52,77 @@ section { margin-top: 40px; }
 .stage { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 10px; text-align: center; min-width: 0; }
 .stage .label { font-weight: 600; } .stage .desc { font-size: 13px; color: var(--text-3); }
 
-/* ---------- 墨小净 SVG ---------- */
+/* ---------- 墨小净 SVG：致敬墨子的机关人 ---------- */
 .bot { width: 100%; max-width: 180px; height: auto; display: block; margin: 0 auto; overflow: visible; }
 .bot * { transform-box: fill-box; }
-.bot .float, .bot .drop { transform-origin: 50% 100%; }
-.bot .shadow { transform-origin: center; fill: var(--ink-lo); opacity: .14; }
-.bot .rim { fill: none; stroke: var(--ink-rim); stroke-width: 1.5; }
-.bot .eye { fill: var(--glow); transform-origin: center; }
-.bot .happy { stroke: var(--glow); opacity: 0; }
-.bot .ring { fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 70 420; }
-.bot .ring-faint { fill: none; stroke: var(--glow); stroke-width: 1; opacity: .22; }
-.bot .scanline, .bot .mote, .bot .spark, .bot .ripple, .bot .mark { opacity: 0; }
-.bot .ring-g { transform-origin: center; }
+.bot .float { transform-origin: 50% 100%; }
+.bot .shadow { transform-origin: center; fill: #1D1B1C; opacity: .14; }
+.bot .wing-l { transform-origin: 100% 40%; } .bot .wing-r { transform-origin: 0% 40%; }
+.bot .head { transform-origin: 50% 90%; }
+.bot .iris { transform-origin: center; }
+.bot .iris path { transform-box: view-box; }
+.bot .pupil { fill: var(--glow); transform-origin: center; }
+.bot .gear { transform-origin: center; }
+.bot .arm-r { transform-origin: 0% 0%; }
+.bot .beam, .bot .line, .bot .spark, .bot .seal-pop, .bot .bubble { opacity: 0; }
+.bot .seal-pop { transform-origin: center; }
 
-/* idle：呼吸 + 净环慢转 + 眨眼 */
-.idle .float { animation: float 3.2s ease-in-out infinite; }
-.idle .shadow { animation: shadow 3.2s ease-in-out infinite; }
-.idle .drop { animation: breathe 3.2s ease-in-out infinite; }
-.idle .eye { animation: blink 4.5s infinite; }
-.idle .ring { animation: orbit 4s linear infinite; }
+/* idle：悬浮、齿轮慢转、镜眼光圈呼吸、木鸢翼轻扇 */
+.idle .float, .scan .float, .fix .float { animation: float 3.2s ease-in-out infinite; }
+.idle .shadow, .scan .shadow, .fix .shadow { animation: shadow 3.2s ease-in-out infinite; }
+.idle .gear { animation: spin 8s linear infinite; }
+.idle .iris { animation: spin 12s linear infinite; }
+.idle .pupil { animation: blink 4.5s infinite; }
+.idle .wing-l { animation: flapl 3.2s ease-in-out infinite; } .idle .wing-r { animation: flapr 3.2s ease-in-out infinite; }
 
-/* scan：单线眼、扫描线在墨滴里上下走、环倾斜 */
-.scan .float { animation: float 3.2s ease-in-out infinite; }
-.scan .shadow { animation: shadow 3.2s ease-in-out infinite; }
-.scan .eye { transform: scaleY(.22); }
-.scan .eyes { animation: look 1.6s ease-in-out infinite alternate; }
-.scan .scanline { opacity: 1; animation: scany 1.8s ease-in-out infinite alternate; }
-.scan .ring { animation: orbit 1.8s linear infinite; stroke-dasharray: 30 30; }
-.scan .ring-g { animation: tilt 3.6s ease-in-out infinite alternate; }
+/* scan：光圈收缩、镜眼射出「小孔成像」光束、头部左右巡视 */
+.scan .pupil { transform: scale(.55); }
+.scan .iris { animation: spin 2s linear infinite; }
+.scan .beam { opacity: .28; animation: sweep 2.4s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.scan .head { animation: pan 2.4s ease-in-out infinite alternate; }
+.scan .gear { animation: spin 3s linear infinite; }
 
-/* fix：环高速旋转、墨点被吸入、身体随节奏压扁 */
-.fix .ring { animation: orbit .7s linear infinite; stroke-dasharray: 46 20; stroke-width: 4; }
-.fix .drop { animation: squash .7s ease-in-out infinite; }
-.fix .eye { transform: scaleY(.6); }
-.fix .mote { animation: suck 1.4s ease-in infinite; }
-.fix .mote:nth-of-type(2) { animation-delay: .35s; } .fix .mote:nth-of-type(3) { animation-delay: .7s; } .fix .mote:nth-of-type(4) { animation-delay: 1.05s; }
+/* fix：墨斗弹线、齿轮高速、手臂发力、翼半展 */
+.fix .gear { animation: spin .9s linear infinite; }
+.fix .arm-r { animation: pull .45s ease-in-out infinite alternate; }
+.fix .line { opacity: 1; animation: snap .45s ease-in-out infinite alternate; }
+.fix .wing-l { transform: rotate(-12deg); } .fix .wing-r { transform: rotate(12deg); }
+.fix .iris { animation: spin 1.2s linear infinite reverse; }
 
-/* done：弹跳、^ ^ 眼、环化作涟漪、对勾、星光 */
-.done .float { animation: hop 1.4s cubic-bezier(.3,.7,.4,1) infinite; }
-.done .shadow { animation: hopshadow 1.4s cubic-bezier(.3,.7,.4,1) infinite; }
-.done .eye { opacity: 0; } .done .happy { opacity: 1; }
-.done .ring { stroke-dasharray: none; opacity: .9; }
-.done .ripple { animation: ripple 1.4s ease-out infinite; }
-.done .mark { opacity: 1; }
-.done .spark { animation: spark 1.4s ease-out infinite; }
-.done .spark:nth-of-type(2) { animation-delay: .45s; } .done .spark:nth-of-type(3) { animation-delay: .9s; }
+/* done：木鸢展翼腾起、朱印「净」盖章、星光 */
+.done .float { animation: lift 1.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .shadow { animation: liftshadow 1.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .wing-l { animation: spreadl .4s ease-in-out infinite alternate; } .done .wing-r { animation: spreadr .4s ease-in-out infinite alternate; }
+.done .seal-pop { animation: stamp 1.6s cubic-bezier(.2,1.6,.4,1) infinite; }
+.done .spark { animation: spark 1.6s ease-out infinite; }
+.done .spark:nth-of-type(2) { animation-delay: .5s; } .done .spark:nth-of-type(3) { animation-delay: 1s; }
 
-/* alert：霞光红眼、环脉冲、轻抖 */
-.alert .eye { fill: var(--glow-alert); animation: flicker .5s steps(2) infinite; }
-.alert .ring, .alert .ring-faint { stroke: var(--glow-alert); }
-.alert .ring { stroke-dasharray: 12 14; animation: orbit 1s linear infinite reverse; }
-.alert .drop { animation: shake .4s linear infinite; }
-.alert .ring-g { animation: pulse .8s ease-in-out infinite alternate; }
+/* alert：镜眼转朱红、齿轮卡住抖动、示警 */
+.alert .pupil { fill: var(--glow-alert); animation: flicker .5s steps(2) infinite; }
+.alert .eye-ring { stroke: var(--glow-alert); }
+.alert .gear { animation: jam .3s linear infinite; }
+.alert .head { animation: shake .4s linear infinite; }
+.alert .bubble { opacity: 1; animation: pop .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 
 @keyframes float { 50% { transform: translateY(-7px); } }
 @keyframes shadow { 50% { transform: scaleX(.8); opacity: .07; } }
-@keyframes breathe { 50% { transform: scale(1.015, .985); } }
-@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
-@keyframes orbit { to { stroke-dashoffset: -490; } }
-@keyframes look { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
-@keyframes scany { from { transform: translateY(-46px); } to { transform: translateY(22px); } }
-@keyframes tilt { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
-@keyframes squash { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.04,.95); } }
-@keyframes suck { 0% { opacity: 0; transform: translate(0,0) scale(1); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
-@keyframes hop { 0%,100% { transform: translateY(0); } 35% { transform: translateY(-22px); } 60% { transform: translateY(0) scale(1.05,.94); } 75% { transform: translateY(0); } }
-@keyframes hopshadow { 35% { transform: scaleX(.55); opacity: .05; } }
-@keyframes ripple { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 90%, 100% { transform: scale(1); } 94% { transform: scale(.15); } }
+@keyframes flapl { 50% { transform: rotate(-6deg); } } @keyframes flapr { 50% { transform: rotate(6deg); } }
+@keyframes sweep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes pan { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes pull { from { transform: rotate(0); } to { transform: rotate(14deg); } }
+@keyframes snap { from { transform: scaleY(1); opacity: .9; } to { transform: scaleY(.92) translateX(2px); opacity: .5; } }
+@keyframes lift { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-20px); } 70% { transform: translateY(-4px); } }
+@keyframes liftshadow { 40% { transform: scaleX(.6); opacity: .05; } }
+@keyframes spreadl { from { transform: rotate(-10deg); } to { transform: rotate(-30deg); } }
+@keyframes spreadr { from { transform: rotate(10deg); } to { transform: rotate(30deg); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-12deg); } 25% { opacity: 1; transform: scale(1) rotate(-8deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-8deg); } }
 @keyframes spark { 0% { opacity: 0; transform: scale(.3) rotate(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(90deg); } }
 @keyframes flicker { 50% { opacity: .55; } }
+@keyframes jam { 0%,100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2.5px); } 75% { transform: translateX(2.5px); } }
-@keyframes pulse { to { transform: scale(1.06); } }
+@keyframes pop { to { transform: translateY(-4px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .bot *, .bot { animation: none !important; } }
 
 /* ---------- 悬浮窗 ---------- */
@@ -151,7 +152,7 @@ section { margin-top: 40px; }
 .orb { position: absolute; right: 7%; top: 52%; width: 84px; height: 84px; border-radius: 50%;
   background: var(--float-bg); border: 1px solid var(--float-line); backdrop-filter: blur(18px); box-shadow: 0 12px 30px rgba(0,0,0,.25); display: grid; place-items: center; }
 .orb svg.prog { position: absolute; inset: 0; transform: rotate(-90deg); }
-.orb .bot { width: 58px; }
+.orb .bot { width: 60px; }
 .orb .tag { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
 .callout { position: absolute; font-size: 12px; color: #FFFEF8; background: rgba(29,27,28,.62); padding: 4px 10px; border-radius: 8px; max-width: 60%; }
 .c1 { right: 5%; top: 3%; } .c2 { right: 4%; top: 75%; }
@@ -204,7 +205,7 @@ section { margin-top: 40px; }
   <header>
     <div>
       <h1>墨小净<small>moCleanBot · mo 系列</small></h1>
-      <div class="muted">形象、悬浮窗与主界面效果图 v0.2（待审核）· 鉴色「苍筤」主题</div>
+      <div class="muted">形象、悬浮窗与主界面效果图 v0.3（待审核）· 鉴色「苍筤」主题</div>
     </div>
     <button id="theme" aria-pressed="false">深色模式</button>
   </header>
@@ -213,14 +214,15 @@ section { margin-top: 40px; }
     <div class="hero">
       <div class="mount" data-state="idle"></div>
       <div>
-        <h2>一滴会清理的墨</h2>
-        <p class="muted" style="margin-top:0">墨小净是一滴「墨」：mo 系列的墨色做身体，梅子青灵光做眼睛，身外一圈「净环」代表清理的力量。造型只用三个元素：墨滴、双眼、净环，从 16px 托盘图标到 260px 欢迎页都能认出来。</p>
+        <h2>墨小净：墨子门下的机关小匠</h2>
+        <p class="muted" style="margin-top:0">名字取自墨子。墨子是中国最早的科学家与机械大师：造木鸢、研小孔成像、精于守城器械，主张「兼爱、非攻」。墨小净就是一个墨家机关人，只守不攻，替你守住电脑这座城。</p>
         <dl class="spec">
-          <dt>身体</dt><dd><span class="swatch" style="background:#1D1B1C"></span>墨色 #1D1B1C → <span class="swatch" style="background:#4A4950"></span>松烟墨渐变，左上一道高光</dd>
-          <dt>灵光</dt><dd><span class="swatch" style="background:#7BC092"></span>梅子青 #7BC092，需要确认时换 <span class="swatch" style="background:#EF82A0"></span>霞光红 #EF82A0</dd>
-          <dt>净环</dt><dd>环绕墨滴的光环，转速表示工作强度：待机慢转，修复时高速</dd>
-          <dt>性格</dt><dd>安静、利落、不吓人：发现问题只变色，不弹窗恐吓</dd>
-          <dt>实现</dt><dd>纯 SVG + CSS，无图片，支持深色与「减少动态效果」</dd>
+          <dt>布冠发髻</dt><dd><span class="swatch" style="background:#1D1B1C"></span>墨色布冠 + 发簪，一眼认出是墨家弟子</dd>
+          <dt>镜眼</dt><dd>致敬「小孔成像」：带光圈叶片的镜头眼，<span class="swatch" style="background:#7BC092"></span>梅子青灵光；扫描时光圈收缩、射出光束，发现问题转 <span class="swatch" style="background:#EF82A0"></span>霞光红</dd>
+          <dt>木鸢之翼</dt><dd>背后一对竹骨绢面的木鸢翼：平时收拢，完成时展翼腾起，悬浮窗里也靠它「飞」</dd>
+          <dt>胸口齿轮</dt><dd><span class="swatch" style="background:#2E5D4A"></span>青铜齿轮，转速表示工作强度；遇到阻碍会卡住发抖</dd>
+          <dt>墨斗</dt><dd>右手墨斗是木匠定准绳的工具，对应我们的「规则引擎」：修复时弹出墨线，按规矩办事</dd>
+          <dt>朱印</dt><dd><span class="swatch" style="background:#C41E3A"></span>胸前朱印「墨」，清理完成时盖一枚「净」字印</dd>
         </dl>
       </div>
     </div>
@@ -234,7 +236,7 @@ section { margin-top: 40px; }
       <div class="app-ghost"></div>
       <div class="callout c1">胶囊形态：可拖到任意位置，始终置顶</div>
       <div class="capsule">
-        <div class="av"><div class="mount" data-state="fix"></div></div>
+        <div class="av"><div class="mount" data-state="fix" data-mini="1"></div></div>
         <div style="min-width:0">
           <div class="t1">正在修复 7 / 12</div>
           <div class="t2">隔离 %AppData%\kx8\run.exe · 已建还原点</div>
@@ -244,7 +246,7 @@ section { margin-top: 40px; }
       </div>
       <div class="orb">
         <svg class="prog" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="39" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="42" cy="42" r="39" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="103"/></svg>
-        <div class="mount" data-state="fix"></div>
+        <div class="mount" data-state="fix" data-mini="1"></div>
         <span class="tag">58%</span>
       </div>
       <div class="callout c2">球形态：贴边自动吸附，外圈就是进度</div>
@@ -299,64 +301,95 @@ section { margin-top: 40px; }
 </div>
 
 <template id="bot-tpl">
-<svg class="bot" viewBox="0 0 200 220" aria-hidden="true">
+<svg class="bot" viewBox="0 0 220 240" aria-hidden="true">
   <defs>
-    <linearGradient id="ink" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="var(--ink-hi)"/><stop offset="1" stop-color="var(--ink-lo)"/>
-    </linearGradient>
-    <radialGradient id="shine" cx=".32" cy=".3" r=".5">
-      <stop offset="0" stop-color="#FFFEF8" stop-opacity=".5"/><stop offset="1" stop-color="#FFFEF8" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <clipPath id="body"><path d="M100 22 C 116 52, 160 84, 160 130 A 60 60 0 0 1 40 130 C 40 84, 84 52, 100 22 Z"/></clipPath>
-    <clipPath id="front"><rect x="0" y="160" width="200" height="60"/></clipPath>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C3B787"/><stop offset="1" stop-color="#9C8452"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFEF8"/><stop offset="1" stop-color="#F5F0E6"/></linearGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <ellipse class="shadow" cx="100" cy="206" rx="46" ry="7"/>
+  <ellipse class="shadow" cx="110" cy="228" rx="44" ry="6"/>
+  <!-- 小孔成像光束 -->
+  <path class="beam" d="M110 84 L62 226 L158 226 Z" fill="var(--glow)"/>
   <g class="float">
-    <!-- 净环：后半圈 -->
-    <g class="ring-g"><ellipse class="ring-faint" cx="100" cy="160" rx="84" ry="16"/><ellipse class="ring" cx="100" cy="160" rx="84" ry="16"/></g>
-    <g class="drop">
-      <path d="M100 22 C 116 52, 160 84, 160 130 A 60 60 0 0 1 40 130 C 40 84, 84 52, 100 22 Z" fill="url(#ink)"/>
-      <path class="rim" d="M100 22 C 116 52, 160 84, 160 130 A 60 60 0 0 1 40 130 C 40 84, 84 52, 100 22 Z"/>
-      <ellipse cx="78" cy="92" rx="26" ry="34" fill="url(#shine)"/>
-      <path d="M70 72 C 74 60, 82 50, 88 44" stroke="#FFFEF8" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <g clip-path="url(#body)"><rect class="scanline" x="30" y="128" width="140" height="3" fill="var(--glow)" filter="url(#glow)"/></g>
-      <g class="eyes" filter="url(#glow)">
-        <rect class="eye" x="76" y="118" width="13" height="22" rx="6.5"/>
-        <rect class="eye" x="111" y="118" width="13" height="22" rx="6.5"/>
-        <path class="happy" d="M74 134 Q82.5 120 91 134 M109 134 Q117.5 120 126 134" stroke-width="5" fill="none" stroke-linecap="round"/>
-      </g>
-      <ellipse cx="72" cy="149" rx="7" ry="3.5" fill="#EF82A0" opacity=".35"/>
-      <ellipse cx="128" cy="149" rx="7" ry="3.5" fill="#EF82A0" opacity=".35"/>
+    <!-- 木鸢之翼：竹骨 + 绢面 -->
+    <g class="wing-l">
+      <path d="M84 120 L18 92 L26 116 L22 134 L84 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M84 126 L26 116 M84 132 L22 134 M84 122 L36 104" stroke="#806332" stroke-width="1.4" fill="none"/>
     </g>
-    <!-- 净环：前半圈（盖在墨滴前面） -->
-    <g class="ring-g" clip-path="url(#front)"><ellipse class="ring-faint" cx="100" cy="160" rx="84" ry="16"/><ellipse class="ring" cx="100" cy="160" rx="84" ry="16"/></g>
-    <ellipse class="ripple" cx="100" cy="160" rx="84" ry="16" fill="none" stroke="var(--glow)" stroke-width="2"/>
+    <g class="wing-r">
+      <path d="M136 120 L202 92 L194 116 L198 134 L136 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M136 126 L194 116 M136 132 L198 134 M136 122 L184 104" stroke="#806332" stroke-width="1.4" fill="none"/>
+    </g>
+    <!-- 底座：青铜悬浮环 -->
+    <path d="M86 186 L134 186 L128 198 L92 198 Z" fill="#2E5D4A"/>
+    <ellipse cx="110" cy="200" rx="20" ry="3" fill="var(--glow)" opacity=".7" filter="url(#glow)"/>
+    <!-- 左臂：榫卯关节 -->
+    <path d="M82 132 L66 156 L70 176" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="66" cy="156" r="5" fill="#2E5D4A"/><circle cx="70" cy="178" r="6" fill="#C3B787" stroke="#806332" stroke-width="2"/>
+    <!-- 身躯：木质机关 -->
+    <rect x="78" y="114" width="64" height="74" rx="18" fill="url(#wood)" stroke="#806332" stroke-width="2.5"/>
+    <path d="M86 128 H134 M86 176 H134" stroke="#806332" stroke-width="1.5" opacity=".6"/>
+    <!-- 胸口齿轮 -->
+    <g class="gear">
+      <circle cx="110" cy="152" r="14" fill="none" stroke="#2E5D4A" stroke-width="6" stroke-dasharray="4.4 3"/>
+      <circle cx="110" cy="152" r="10" fill="#2E5D4A"/>
+      <path d="M110 144 V160 M102 152 H118" stroke="#C3B787" stroke-width="2"/>
+    </g>
+    <circle cx="110" cy="152" r="3" fill="var(--glow)"/>
+    <!-- 朱印「墨」 -->
+    <rect x="124" y="164" width="12" height="12" rx="1.5" fill="#C41E3A"/>
+    <text x="130" y="173.5" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">墨</text>
+    <!-- 右臂 + 墨斗 -->
+    <g class="arm-r">
+      <path d="M138 132 L156 152 L160 168" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="156" cy="152" r="5" fill="#2E5D4A"/>
+      <rect x="148" y="166" width="26" height="16" rx="4" fill="#806332"/>
+      <circle cx="157" cy="174" r="5.5" fill="#C3B787" stroke="#1D1B1C" stroke-width="1.5"/>
+      <circle cx="157" cy="174" r="1.6" fill="#1D1B1C"/>
+      <path d="M174 170 L180 170" stroke="#1D1B1C" stroke-width="2"/>
+    </g>
+    <!-- 墨斗弹出的准绳 -->
+    <path class="line" d="M180 170 L198 226" stroke="#1D1B1C" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <!-- 头部 -->
+    <g class="head">
+      <rect x="68" y="44" width="84" height="74" rx="28" fill="url(#face)" stroke="#806332" stroke-width="2.5"/>
+      <!-- 墨家布冠 + 发髻 + 簪 -->
+      <path d="M70 62 Q110 30 150 62 L150 56 Q110 22 70 56 Z" fill="#1D1B1C"/>
+      <rect x="66" y="52" width="88" height="12" rx="6" fill="#1D1B1C"/>
+      <circle cx="110" cy="32" r="11" fill="#1D1B1C"/>
+      <path d="M90 30 L130 34" stroke="#806332" stroke-width="3" stroke-linecap="round"/>
+      <!-- 镜眼：小孔成像 + 光圈叶片 -->
+      <circle class="eye-ring" cx="110" cy="88" r="20" fill="#1D1B1C" stroke="#2E5D4A" stroke-width="4"/>
+      <g class="iris" stroke="#4A4950" stroke-width="2" fill="none">
+        <path d="M110 70 Q120 77 117 87"/><path d="M110 70 Q120 77 117 87" transform="rotate(60 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(120 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(180 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(240 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(300 110 88)"/>
+      </g>
+      <circle class="pupil" cx="110" cy="88" r="7" filter="url(#glow)"/>
+      <circle cx="104" cy="82" r="2.2" fill="#FFFEF8" opacity=".85"/>
+      <!-- 面颊刻度 -->
+      <path d="M80 98 h8 M80 103 h5 M140 98 h-8 M140 103 h-5" stroke="#C3B787" stroke-width="2" stroke-linecap="round"/>
+    </g>
   </g>
-  <!-- 被吸入的墨点 -->
-  <g fill="var(--text-3)">
-    <circle class="mote" cx="18" cy="60" r="4" style="--dx:60px;--dy:60px"/>
-    <circle class="mote" cx="186" cy="54" r="3.5" style="--dx:-62px;--dy:66px"/>
-    <circle class="mote" cx="14" cy="188" r="3" style="--dx:62px;--dy:-44px"/>
-    <circle class="mote" cx="190" cy="180" r="4" style="--dx:-64px;--dy:-40px"/>
-  </g>
-  <!-- 完成：对勾 + 星光 -->
-  <path class="mark" d="M150 34 l8 8 16 -18" stroke="var(--glow)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 完成：朱印「净」 -->
+  <g class="seal-pop"><rect x="160" y="28" width="34" height="34" rx="4" fill="#C41E3A"/><rect x="163" y="31" width="28" height="28" rx="2" fill="none" stroke="#FFFEF8" stroke-width="1.2"/><text x="177" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">净</text></g>
   <g fill="var(--spark)">
     <path class="spark" d="M30 50 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5z"/>
-    <path class="spark" d="M176 96 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
-    <path class="spark" d="M24 150 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/>
+    <path class="spark" d="M200 150 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+    <path class="spark" d="M22 170 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/>
   </g>
+  <!-- 示警 -->
+  <g class="bubble"><rect x="158" y="18" width="36" height="36" rx="12" fill="#9E2F2F"/><path d="M168 52 L172 62 L178 52Z" fill="#9E2F2F"/><text x="176" y="45" text-anchor="middle" font-size="26" font-weight="700" fill="#FFFEF8">!</text></g>
 </svg>
 </template>
 
 <script>
 const states = [
-  ['idle', '待机', '呼吸、眨眼，净环缓慢流转'],
-  ['scan', '扫描中', '眼睛收成细线左右看，扫描线穿过墨滴'],
-  ['fix', '修复中', '净环高速旋转，四周墨点被吸入'],
-  ['done', '完成', '弹跳、笑眼、净环化作涟漪'],
-  ['alert', '需要确认', '霞光红眼、净环反转脉冲、轻抖'],
+  ['idle', '待机', '悬浮、齿轮慢转、木鸢翼轻扇'],
+  ['scan', '扫描中', '镜眼光圈收缩，射出小孔成像光束巡视'],
+  ['fix', '修复中', '墨斗弹线、齿轮高速、翼半展'],
+  ['done', '完成', '展翼腾起，盖上朱印「净」'],
+  ['alert', '需要确认', '镜眼转红、齿轮卡顿、示警'],
 ];
 const tpl = document.getElementById('bot-tpl');
 let n = 0;
@@ -381,7 +414,11 @@ for (const [s, label, desc] of states) {
   d.insertAdjacentHTML('beforeend', `<div class="label">${label}</div><div class="desc">${desc}</div>`);
   grid.append(d);
 }
-document.querySelectorAll('.mount').forEach(m => m.append(makeBot(m.dataset.state)));
+document.querySelectorAll('.mount').forEach(m => {
+  const b = makeBot(m.dataset.state);
+  if (m.dataset.mini) { b.setAttribute('viewBox', '58 16 104 108'); b.style.overflow = 'hidden'; b.style.borderRadius = '50%'; }   // 悬浮窗只露头部：布冠 + 镜眼
+  m.append(b);
+});
 const tb = document.getElementById('theme');
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
