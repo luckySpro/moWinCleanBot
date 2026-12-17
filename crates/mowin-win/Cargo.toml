@@ -3,6 +3,8 @@ name = "mowin-win"
 description = "墨小净 Windows 适配：扫描进程/启动项/计划任务/服务/浏览器/网络，挂起与结束进程。解析类模块跨平台可测试。"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 authors.workspace = true
 license.workspace = true
 
@@ -14,7 +16,6 @@ thiserror.workspace = true
 sha2.workspace = true
 hex.workspace = true
 regex.workspace = true
-tracing.workspace = true
 roxmltree = "0.20"
 
 [target.'cfg(windows)'.dependencies]

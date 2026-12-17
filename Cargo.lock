@@ -281,12 +281,10 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "ed25519-dalek",
- "hex",
  "rand",
  "regex",
  "serde",
  "serde_json",
- "sha2",
  "thiserror",
 ]
 
@@ -350,7 +348,6 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror",
- "tracing",
  "windows",
  "winreg",
 ]

@@ -12,7 +12,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.88"
 authors = ["M&J Group <473276@qq.com>"]
 license = "Proprietary"
 repository = "https://github.com/luckySpro/moWinCleanBot"
@@ -32,7 +32,6 @@ uuid = { version = "1", features = ["v4", "serde"] }
 tracing = "0.1"
 anyhow = "1"
 mowin-core = { path = "crates/mowin-core" }
-mowin-proto = { path = "crates/mowin-proto" }
 mowin-win = { path = "crates/mowin-win" }
 mowin-remedy = { path = "crates/mowin-remedy" }
 

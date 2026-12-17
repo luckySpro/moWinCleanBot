@@ -3,6 +3,8 @@ name = "mowin-proto"
 description = "墨小净客户端 ↔ 服务端协议（PLAN §5.2）：未知项求助、签名处理方法、反馈；客户端与服务端共用"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 authors.workspace = true
 license.workspace = true
 

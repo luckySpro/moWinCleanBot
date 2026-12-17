@@ -3,6 +3,8 @@ name = "mowin-remedy"
 description = "墨小净修复执行器：执行前备份、隔离区、撤销日志、系统还原点。平台操作抽象为 SystemOps，可用内存实现测试。"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 authors.workspace = true
 license.workspace = true
 

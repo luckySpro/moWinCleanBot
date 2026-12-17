@@ -125,8 +125,10 @@ pub fn parse(b: &[u8]) -> Result<Link, LnkError> {
 fn read_utf16z(b: &[u8], o: usize) -> Option<String> {
     let s = b.get(o..)?;
     let units: Vec<u16> = s
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes(*c))
         .take_while(|&u| u != 0)
         .collect();
     Some(String::from_utf16_lossy(&units))
