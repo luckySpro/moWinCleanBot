@@ -1,0 +1,49 @@
+# 浏览器与网络劫持类规则。
+
+[[rule]]
+id = "R-SC-0001"
+name = "浏览器快捷方式被追加网址"
+reason_zh = "浏览器快捷方式后面被加上了一个网址，每次打开浏览器都会先跳到推广页"
+verdict = "pup"
+confidence = 0.95
+steps = [{ step = "fix_shortcut" }]
+[rule.match]
+kinds = ["shortcut"]
+[rule.match.extra]
+appended_url = "^https?://"
+
+[[rule]]
+id = "R-BP-0001"
+name = "策略锁定主页"
+reason_zh = "通过浏览器策略锁定了主页或启动页，导致在浏览器设置里改不回来"
+verdict = "pup"
+confidence = 0.8
+steps = [{ step = "remove_entry" }]
+[rule.match]
+kinds = ["browser_policy"]
+[rule.match.extra]
+reg_value = "^(HomepageLocation|HomepageIsNewTabPage|RestoreOnStartup|RestoreOnStartupURLs|NewTabPageLocation|DefaultSearchProviderSearchURL|DefaultSearchProviderEnabled)$"
+
+[[rule]]
+id = "R-BP-0002"
+name = "强制安装的浏览器扩展"
+reason_zh = "通过策略强制安装了一个扩展，用户无法在浏览器里删除"
+verdict = "suspicious"
+confidence = 0.7
+steps = [{ step = "remove_entry" }]
+[rule.match]
+kinds = ["browser_policy"]
+[rule.match.extra]
+reg_key = "ExtensionInstallForcelist$"
+
+[[rule]]
+id = "R-HOSTS-0001"
+name = "hosts 屏蔽安全软件"
+reason_zh = "hosts 文件把杀毒软件或系统更新的网址指向了无效地址，阻止它们更新"
+verdict = "malicious"
+confidence = 0.95
+steps = [{ step = "remove_entry" }]
+[rule.match]
+kinds = ["hosts"]
+[rule.match.extra]
+host = "(windowsupdate|update\\.microsoft|defender|huorong|360\\.cn|qq\\.com|kaspersky|eset|avast|avg|bitdefender|malwarebytes)"

@@ -1,0 +1,103 @@
+# 启动项、计划任务、服务、系统劫持类规则。
+# 字段说明见 crates/mowin-core/src/rules.rs；target/location 用通配，作用于规范化后的路径（%APPDATA% 等）。
+
+[[rule]]
+id = "R-ST-0001"
+name = "伪装成微软的计划任务"
+reason_zh = "任务放在 \\Microsoft\\ 目录下伪装成系统任务，实际启动用户目录里没有可信签名的程序"
+verdict = "malicious"
+confidence = 0.95
+steps = [{ step = "disable" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["scheduled_task"]
+location = ["\\Microsoft\\**"]
+signer = ["@untrusted"]
+target = ["%APPDATA%\\**", "%LOCALAPPDATA%\\**", "%TEMP%\\**", "%PROGRAMDATA%\\**", "%USERPROFILE%\\**"]
+
+[[rule]]
+id = "R-ST-0002"
+name = "高频拉起的无签名任务"
+reason_zh = "每隔几分钟就启动一次用户目录里的无签名程序，典型的推广弹窗或挖矿守护"
+verdict = "malicious"
+confidence = 0.85
+steps = [{ step = "disable" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["scheduled_task"]
+signer = ["@untrusted"]
+target = ["%APPDATA%\\**", "%LOCALAPPDATA%\\**", "%TEMP%\\**", "%PROGRAMDATA%\\**"]
+[rule.match.extra]
+trigger = "^every_([1-9]|[1-5][0-9])m$"
+
+[[rule]]
+id = "R-RUN-0001"
+name = "从临时目录自启动"
+reason_zh = "开机自启动指向临时目录里没有可信签名的程序，正常软件不会这样安装"
+verdict = "malicious"
+confidence = 0.9
+steps = [{ step = "remove_entry" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["run_key", "startup_folder"]
+signer = ["@untrusted"]
+target = ["%TEMP%\\**"]
+
+[[rule]]
+id = "R-PROC-0001"
+name = "冒充系统进程"
+reason_zh = "进程使用系统进程的名字，却运行在用户目录里"
+verdict = "malicious"
+confidence = 0.98
+steps = [{ step = "kill_process" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["process"]
+target = [
+  "%APPDATA%\\**\\svchost.exe", "%LOCALAPPDATA%\\**\\svchost.exe", "%TEMP%\\**\\svchost.exe", "%PROGRAMDATA%\\**\\svchost.exe",
+  "%APPDATA%\\**\\csrss.exe", "%LOCALAPPDATA%\\**\\csrss.exe", "%TEMP%\\**\\csrss.exe", "%PROGRAMDATA%\\**\\csrss.exe",
+  "%APPDATA%\\**\\lsass.exe", "%LOCALAPPDATA%\\**\\lsass.exe", "%TEMP%\\**\\lsass.exe", "%PROGRAMDATA%\\**\\lsass.exe",
+  "%APPDATA%\\**\\explorer.exe", "%LOCALAPPDATA%\\**\\explorer.exe", "%TEMP%\\**\\explorer.exe", "%PROGRAMDATA%\\**\\explorer.exe",
+]
+
+[[rule]]
+id = "R-SVC-0001"
+name = "用户目录下的无签名服务"
+reason_zh = "系统服务指向用户可写目录里的无签名程序，常见于流氓软件的守护服务"
+verdict = "malicious"
+confidence = 0.85
+steps = [{ step = "disable" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["service"]
+signer = ["@untrusted"]
+target = ["%APPDATA%\\**", "%LOCALAPPDATA%\\**", "%TEMP%\\**", "%PROGRAMDATA%\\**", "%USERPROFILE%\\**"]
+
+[[rule]]
+id = "R-IFEO-0001"
+name = "映像劫持"
+reason_zh = "通过「映像劫持」让打开某个程序时改为运行另一个程序，常用来阻止杀毒软件或浏览器启动"
+verdict = "malicious"
+confidence = 0.9
+steps = [{ step = "remove_entry" }]
+[rule.match]
+kinds = ["ifeo"]
+[rule.match.extra]
+reg_value = "^Debugger$"
+
+[[rule]]
+id = "R-APPINIT-0001"
+name = "AppInit_DLLs 注入"
+reason_zh = "通过 AppInit_DLLs 让一个无可信签名的 DLL 被注入到几乎所有程序里"
+verdict = "malicious"
+confidence = 0.9
+steps = [{ step = "remove_entry" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["app_init_dll"]
+signer = ["@untrusted"]
+
+[[rule]]
+id = "R-WL-0001"
+name = "Winlogon 外壳被替换"
+reason_zh = "登录时启动的外壳程序被改成了 explorer.exe 以外的程序"
+verdict = "malicious"
+confidence = 0.95
+steps = [{ step = "restore_default" }, { step = "quarantine_target" }]
+[rule.match]
+kinds = ["winlogon"]
+signer = ["@untrusted"]

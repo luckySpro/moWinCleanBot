@@ -1,0 +1,24 @@
+# 可信签名者：命中即判正常。精确匹配证书主体 CN，不区分大小写。
+[whitelist]
+signers = [
+  "Microsoft Windows",
+  "Microsoft Windows Publisher",
+  "Microsoft Corporation",
+  "Microsoft Windows Hardware Compatibility Publisher",
+  "Google LLC",
+  "Mozilla Corporation",
+  "Apple Inc.",
+  "Intel Corporation",
+  "NVIDIA Corporation",
+  "Advanced Micro Devices, Inc.",
+  "Realtek Semiconductor Corp.",
+  "Beijing Huorong Network Technology Co., Ltd.",
+  "M&J Group",
+]
+sha256 = []
+
+# 规则包只能追加保护项，不能删除内置保护。
+[protected]
+processes = []
+services = []
+path_prefixes = []
