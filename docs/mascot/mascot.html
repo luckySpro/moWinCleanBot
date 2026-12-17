@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小净 · 吉祥物与主界面效果图</title>
+<style>
+:root {
+  --bg: #F8F4ED; --surface: #FFFEF8; --inset: #F5F0E6;          /* 汉白玉 象牙白 米白 */
+  --line: #DAD4CB; --line-strong: #BBB5AC;                      /* 浅灰 铅灰 */
+  --text: #1D1B1C; --text-2: #3B3A3E; --text-3: #424B50;        /* 墨色 松烟墨 鸦青 */
+  --accent: #2E5D4A; --accent-soft: #EEF7F2; --on-accent: #FFFEF8; /* 苍筤 月白 象牙白 */
+  --ok: #2E5D4A; --ok-bg: #EEF7F2; --warn: #806332; --warn-bg: #F9F4DC;
+  --danger: #9E2F2F; --danger-bg: #F2CAC9; --info: #2A3C5C; --info-bg: #E6F2FF;
+  /* 吉祥物专用 */
+  --bot-body: #FFFEF8; --bot-edge: #BBB5AC; --bot-visor: #1D1B1C;
+  --bot-eye: #7BC092; --bot-eye-alert: #EF82A0; --bot-cheek: #FEDBE1; --bot-leaf: #2E5D4A;
+}
+:root[data-theme="dark"] {
+  --bg: #1A1A1A; --surface: #2E2E2E; --inset: #3B3A3E;          /* 玄色 墨韵黑 松烟墨 */
+  --line: #867E76; --line-strong: #A49C93;                      /* 瓦灰 中灰 */
+  --text: #F8F4ED; --text-2: #E4DFD7; --text-3: #BBB5AC;        /* 汉白玉 珍珠灰 铅灰 */
+  --accent: #7BC092; --accent-soft: #1A3B2E; --on-accent: #1A1A1A; /* 梅子青 墨绿 玄色 */
+  --ok: #7BC092; --ok-bg: #1A3B2E; --warn: #F8C471; --warn-bg: #4D4030;
+  --danger: #F2B9B2; --danger-bg: #481E1C; --info: #C3D7DF; --info-bg: #1A3A5F;
+  --bot-body: #E4DFD7; --bot-edge: #867E76; --bot-leaf: #7BC092;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif; }
+h1, h2 { font-family: "Noto Serif SC", "Songti SC", serif; font-weight: 700; margin: 0 0 .4em; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.muted { color: var(--text-3); }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text); padding: 6px 14px; }
+button[aria-pressed="true"], button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+section { margin-top: 36px; }
+
+/* ---------- 吉祥物 ---------- */
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 10px 10px 14px; text-align: center; min-width: 0; }
+.stage .label { font-weight: 600; } .stage .desc { font-size: 13px; color: var(--text-3); }
+.bot { width: 100%; max-width: 200px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.bot * { transform-box: fill-box; }
+.bot .body-g { transform-origin: 50% 100%; }
+.bot .shadow { transform-origin: center; fill: #000; opacity: .12; }
+.bot .eyes-happy, .bot .scanbar, .bot .beam, .bot .dust, .bot .spark, .bot .bubble { opacity: 0; }
+.bot .eye { fill: var(--bot-eye); transform-origin: center; }
+.bot .tip { fill: var(--bot-eye); }
+.bot .arm-r { transform-origin: 0% 0%; }
+.bot .antenna { transform-origin: 50% 100%; }
+
+/* idle：漂浮、眨眼、天线摇摆 */
+.idle .float, .scan .float, .fix .float { animation: float 3s ease-in-out infinite; }
+.idle .shadow, .scan .shadow, .fix .shadow { animation: shadow 3s ease-in-out infinite; }
+.idle .eye { animation: blink 4s infinite; }
+.idle .antenna { animation: sway 3s ease-in-out infinite; }
+.idle .arm-r { animation: rest 3s ease-in-out infinite; }
+
+/* scan：眼睛变扫描条，光束扫地 */
+.scan .eyes-normal { opacity: 0; }
+.scan .scanbar { opacity: 1; animation: scanx 1.2s ease-in-out infinite alternate; }
+.scan .beam { opacity: .35; animation: beam 2.4s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.scan .tip { animation: pulse .6s ease-in-out infinite alternate; }
+
+/* fix：挥刷子、扬尘 */
+.fix .arm-r { animation: sweep .5s ease-in-out infinite alternate; }
+.fix .body-g { animation: wobble .5s ease-in-out infinite alternate; }
+.fix .dust { animation: dust 1s ease-out infinite; }
+.fix .dust:nth-of-type(2) { animation-delay: .33s; } .fix .dust:nth-of-type(3) { animation-delay: .66s; }
+.fix .eye { transform: scaleY(.55); }
+
+/* done：开心跳、^ ^ 眼、星星 */
+.done .float { animation: jump 1.1s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .shadow { animation: jumpshadow 1.1s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .eyes-normal { opacity: 0; } .done .eyes-happy { opacity: 1; }
+.done .spark { animation: spark 1.1s ease-out infinite; }
+.done .spark:nth-of-type(2) { animation-delay: .35s; } .done .spark:nth-of-type(3) { animation-delay: .7s; }
+.done .arm-r { animation: wave .55s ease-in-out infinite alternate; }
+
+/* alert：红眼、抖动、感叹号 */
+.alert .eye { fill: var(--bot-eye-alert); animation: alerteye .4s steps(2) infinite; }
+.alert .tip { fill: var(--bot-eye-alert); animation: pulse .3s infinite alternate; }
+.alert .body-g { animation: shake .35s linear infinite; }
+.alert .bubble { opacity: 1; animation: pop .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes shadow { 50% { transform: scaleX(.82); opacity: .07; } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes sway { 50% { transform: rotate(8deg); } 0%,100% { transform: rotate(-6deg); } }
+@keyframes rest { 50% { transform: rotate(4deg); } }
+@keyframes scanx { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+@keyframes beam { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes pulse { to { opacity: .3; } }
+@keyframes sweep { from { transform: rotate(-12deg); } to { transform: rotate(28deg); } }
+@keyframes wobble { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes dust { 0% { opacity: .8; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(26px,-22px) scale(.3); } }
+@keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-26px); } 70% { transform: translateY(0) scaleY(.96); } }
+@keyframes jumpshadow { 40% { transform: scaleX(.6); opacity: .05; } }
+@keyframes spark { 0% { opacity: 0; transform: scale(.3) rotate(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.2) rotate(90deg); } }
+@keyframes wave { from { transform: rotate(-15deg); } to { transform: rotate(-40deg); } }
+@keyframes alerteye { 50% { opacity: .55; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes pop { to { transform: translateY(-4px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .bot * { animation: none !important; } }
+
+/* ---------- 主界面效果图 ---------- */
+.win { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0,0,0,.12); }
+.titlebar { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--inset); border-bottom: 1px solid var(--line); font-size: 13px; }
+.titlebar .dots span { display: inline-block; width: 28px; text-align: center; color: var(--text-3); }
+.win-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 520px; }
+.side { background: var(--inset); padding: 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.say { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; position: relative; }
+.say::before { content: ""; position: absolute; top: -8px; left: 50%; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--line); transform: translateX(-50%); }
+.quota { margin-top: auto; font-size: 13px; color: var(--text-3); border-top: 1px dashed var(--line); padding-top: 10px; }
+.main { padding: 18px 22px; min-width: 0; }
+.steps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.step { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--text-3); }
+.step.done { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.step.now { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { background: var(--inset); border-radius: 12px; padding: 10px 12px; }
+.tile b { font-size: 24px; display: block; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 12px; color: var(--text-3); }
+.list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 22px 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .what { min-width: 0; overflow-wrap: anywhere; }
+.row .what small { display: block; color: var(--text-3); }
+.cat { font-size: 12px; color: var(--text-2); }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.b-bad { background: var(--danger-bg); color: var(--danger); }
+.b-pup { background: var(--warn-bg); color: var(--warn); }
+.b-ok { background: var(--ok-bg); color: var(--ok); }
+.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.note { font-size: 13px; color: var(--text-3); margin-top: 8px; }
+@media (max-width: 720px) {
+  .win-body { grid-template-columns: 1fr; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .row { grid-template-columns: 22px minmax(0,1fr) auto; } .row .cat { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>小净 · moWinCleanBot</h1>
+      <div class="muted">吉祥物与主界面效果图 v0.1（待审核）· 鉴色「苍筤」主题</div>
+    </div>
+    <button id="theme" aria-pressed="false">深色模式</button>
+  </header>
+
+  <section>
+    <h2>吉祥物：小净</h2>
+    <p class="muted">汉白玉色圆胶囊身体 + 墨色面罩 + 梅子青双眼；头顶一片「新叶」天线代表「净化、新生」，右手拿小扫帚。五种状态对应清理流程，纯 SVG + CSS 动画，可直接嵌进 Tauri 界面，无需图片资源，支持「减少动态效果」。</p>
+    <div class="stage-grid" id="stages"></div>
+  </section>
+
+  <section>
+    <h2>主界面效果图（修复方案阶段）</h2>
+    <div class="win" role="img" aria-label="主界面效果图">
+      <div class="titlebar"><span>小净清理 · moWinCleanBot</span><span class="dots"><span>—</span><span>□</span><span>✕</span></span></div>
+      <div class="win-body">
+        <aside class="side">
+          <div class="mount" data-state="alert"></div>
+          <div class="say">发现 <b>14</b> 个问题，其中 <b>3</b> 处浏览器主页被劫持。我已先把 11 个后台流氓进程<b>挂起</b>，CPU 从 87% 降到 21%。确认后我来清理，修复前会先建还原点。</div>
+          <div class="quota">AI 深度分析：剩余 3 次免费体验<br>本地规则修复：永久免费</div>
+        </aside>
+        <div class="main">
+          <div class="steps">
+            <span class="step done">✓ 急救提速</span><span class="step done">✓ 深度分析</span>
+            <span class="step now">● 修复方案</span><span class="step">○ 执行修复</span>
+          </div>
+          <div class="tiles">
+            <div class="tile"><b>11</b><span>已挂起进程（可恢复）</span></div>
+            <div class="tile"><b>5</b><span>可疑启动项</span></div>
+            <div class="tile"><b>3</b><span>可疑计划任务</span></div>
+            <div class="tile"><b>3</b><span>浏览器劫持</span></div>
+          </div>
+          <div class="list">
+            <div class="row"><input type="checkbox" checked aria-label="选择"><span class="cat">浏览器</span><span class="what">Edge 主页被改为 hao***.com<small>来源：快捷方式参数 + 策略 HomepageLocation · 规则 R-BH-0021</small></span><span class="badge b-bad">恶意</span></div>
+            <div class="row"><input type="checkbox" checked aria-label="选择"><span class="cat">计划任务</span><span class="what">\Microsoft\Windows\UpdateSvcX（伪装微软）<small>每 30 分钟启动 %AppData%\kx8\run.exe · 无签名</small></span><span class="badge b-bad">恶意</span></div>
+            <div class="row"><input type="checkbox" checked aria-label="选择"><span class="cat">启动项</span><span class="what">HKCU\…\Run\PopNews<small>弹窗新闻推广 · 签名：某网络科技 · 2,314 台设备已清理</small></span><span class="badge b-pup">推广软件</span></div>
+            <div class="row"><input type="checkbox" aria-label="选择"><span class="cat">服务</span><span class="what">DriverBoostSvc<small>驱动更新工具，可能是你自己装的 · AI 判定置信度 62%</small></span><span class="badge b-pup">可疑</span></div>
+            <div class="row"><input type="checkbox" aria-label="选择" disabled><span class="cat">进程</span><span class="what">svchost.exe（注入模块 a1b2.dll）<small>系统进程不会被结束：将断开注入来源 AppInit_DLLs，重启后生效</small></span><span class="badge b-ok">系统·受保护</span></div>
+          </div>
+          <div class="actions">
+            <button>仅导出报告</button>
+            <button>恢复全部已挂起进程</button>
+            <button class="primary">创建还原点并修复 3 项</button>
+          </div>
+          <div class="note">文件不会被删除，只移入隔离区；任何修复都能在「历史」里一键撤销。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<template id="bot-tpl">
+<svg class="bot" viewBox="0 0 240 260" aria-hidden="true">
+  <ellipse class="shadow" cx="120" cy="244" rx="52" ry="8"/>
+  <g class="beam"><path d="M120 170 L70 250 L170 250 Z" fill="var(--bot-eye)"/></g>
+  <g class="float">
+    <g class="body-g">
+      <!-- 天线：新叶 -->
+      <g class="antenna">
+        <line x1="120" y1="72" x2="120" y2="44" stroke="var(--bot-edge)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M120 46 C 104 40, 98 24, 108 14 C 122 18, 128 32, 120 46 Z" fill="var(--bot-leaf)"/>
+        <circle class="tip" cx="120" cy="46" r="5"/>
+      </g>
+      <!-- 左手 -->
+      <ellipse cx="50" cy="150" rx="12" ry="18" fill="var(--bot-body)" stroke="var(--bot-edge)" stroke-width="3" transform="rotate(20 50 150)"/>
+      <!-- 身体 -->
+      <rect x="52" y="68" width="136" height="140" rx="62" fill="var(--bot-body)" stroke="var(--bot-edge)" stroke-width="3"/>
+      <path d="M78 186 Q120 204 162 186" stroke="var(--bot-edge)" stroke-width="2" fill="none" opacity=".6"/>
+      <!-- 面罩 -->
+      <rect x="68" y="94" width="104" height="64" rx="30" fill="var(--bot-visor)"/>
+      <clipPath id="vclip"><rect x="68" y="94" width="104" height="64" rx="30"/></clipPath>
+      <g class="eyes-normal">
+        <rect class="eye" x="92" y="114" width="16" height="24" rx="8"/>
+        <rect class="eye" x="132" y="114" width="16" height="24" rx="8"/>
+      </g>
+      <g class="eyes-happy" stroke="var(--bot-eye)" stroke-width="6" fill="none" stroke-linecap="round">
+        <path d="M90 132 Q100 116 110 132"/><path d="M130 132 Q140 116 150 132"/>
+      </g>
+      <g clip-path="url(#vclip)"><rect class="scanbar" x="104" y="120" width="32" height="12" rx="6" fill="var(--bot-eye)"/></g>
+      <ellipse cx="80" cy="168" rx="9" ry="5" fill="var(--bot-cheek)" opacity=".9"/>
+      <ellipse cx="160" cy="168" rx="9" ry="5" fill="var(--bot-cheek)" opacity=".9"/>
+      <!-- 右手 + 扫帚 -->
+      <g class="arm-r" transform-origin="184 140">
+        <g>
+          <line x1="186" y1="142" x2="214" y2="200" stroke="#806332" stroke-width="5" stroke-linecap="round"/>
+          <path d="M204 196 L226 190 L238 226 L214 232 Z" fill="#C3B787" stroke="#806332" stroke-width="2"/>
+          <path d="M214 204 L220 228 M222 200 L228 226" stroke="#806332" stroke-width="1.5"/>
+          <ellipse cx="188" cy="146" rx="11" ry="15" fill="var(--bot-body)" stroke="var(--bot-edge)" stroke-width="3"/>
+        </g>
+      </g>
+    </g>
+  </g>
+  <!-- 扬尘 -->
+  <g><circle class="dust" cx="226" cy="232" r="5" fill="var(--bot-edge)"/><circle class="dust" cx="214" cy="236" r="4" fill="var(--bot-edge)"/><circle class="dust" cx="232" cy="222" r="3" fill="var(--bot-edge)"/></g>
+  <!-- 星星 -->
+  <g fill="#F8C471"><path class="spark" d="M40 60 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/><path class="spark" d="M196 40 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path class="spark" d="M206 110 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>
+  <!-- 感叹号气泡 -->
+  <g class="bubble"><rect x="170" y="20" width="40" height="40" rx="14" fill="#9E2F2F"/><path d="M182 58 L186 68 L192 58Z" fill="#9E2F2F"/><text x="190" y="50" text-anchor="middle" font-size="28" font-weight="700" fill="#FFFEF8">!</text></g>
+</svg>
+</template>
+
+<script>
+const states = [
+  ['idle', '待机', '漂浮、眨眼、叶子天线轻摆'],
+  ['scan', '扫描中', '双眼变扫描条，光束来回扫'],
+  ['fix', '修复中', '挥扫帚、扬尘、身体微晃'],
+  ['done', '完成', '开心跳起，^ ^ 眼，冒星星'],
+  ['alert', '发现威胁', '红眼闪烁、抖动、感叹号'],
+];
+const tpl = document.getElementById('bot-tpl');
+let n = 0;
+function makeBot(state) {
+  const node = tpl.content.firstElementChild.cloneNode(true);
+  const id = 'vclip' + (n++);   // 每个实例独立 clipPath id
+  node.querySelector('clipPath').id = id;
+  node.querySelector('[clip-path]').setAttribute('clip-path', `url(#${id})`);
+  node.classList.add(state);
+  return node;
+}
+const grid = document.getElementById('stages');
+for (const [s, label, desc] of states) {
+  const d = document.createElement('div');
+  d.className = 'stage';
+  d.append(makeBot(s));
+  d.insertAdjacentHTML('beforeend', `<div class="label">${label}</div><div class="desc">${desc}</div>`);
+  grid.append(d);
+}
+document.querySelectorAll('.mount').forEach(m => m.append(makeBot(m.dataset.state)));
+const tb = document.getElementById('theme');
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  tb.setAttribute('aria-pressed', String(t === 'dark'));
+  tb.textContent = t === 'dark' ? '浅色模式' : '深色模式';
+}
+tb.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+if (location.hash === '#dark') setTheme('dark');
+</script>
+</body>
+</html>
