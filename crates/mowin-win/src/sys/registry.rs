@@ -81,7 +81,7 @@ pub fn restore_value(b: &ValueBackup) -> std::io::Result<()> {
                 &b.value,
                 &RegValue {
                     vtype,
-                    bytes: b.bytes.clone().into(),
+                    bytes: b.bytes.clone(),
                 },
             )
         }
