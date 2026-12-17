@@ -1,0 +1,76 @@
+/* ---------- 墨小净 SVG：致敬墨子的机关人 ---------- */
+.bot { width: 100%; max-width: 180px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.bot * { transform-box: fill-box; }
+.bot .float { transform-origin: 50% 100%; }
+.bot .shadow { transform-origin: center; fill: #1D1B1C; opacity: .14; }
+:root[data-theme="dark"] .bot .shadow { fill: #000; opacity: .45; }
+.bot .cap { stroke: var(--bot-rim); stroke-width: 1.5; }
+.bot .halo { opacity: var(--bot-halo); }
+.bot .wing-l { transform-origin: 100% 40%; } .bot .wing-r { transform-origin: 0% 40%; }
+.bot .head { transform-origin: 50% 90%; }
+.bot .iris { transform-origin: center; }
+.bot .iris path { transform-box: view-box; }
+.bot .pupil { fill: var(--glow); transform-origin: center; }
+.bot .gear { transform-origin: center; }
+.bot .arm-r { transform-origin: 0% 0%; }
+.bot .beam, .bot .line, .bot .spark, .bot .seal-pop, .bot .bubble { opacity: 0; }
+.bot .seal-pop { transform-origin: center; }
+
+/* idle：悬浮、齿轮慢转、镜眼光圈呼吸、木鸢翼轻扇 */
+.idle .float, .scan .float, .fix .float { animation: float 3.2s ease-in-out infinite; }
+.idle .shadow, .scan .shadow, .fix .shadow { animation: shadow 3.2s ease-in-out infinite; }
+.idle .gear { animation: spin 8s linear infinite; }
+.idle .iris { animation: spin 12s linear infinite; }
+.idle .pupil { animation: blink 4.5s infinite; }
+.idle .wing-l { animation: flapl 3.2s ease-in-out infinite; } .idle .wing-r { animation: flapr 3.2s ease-in-out infinite; }
+
+/* scan：光圈收缩、镜眼射出「小孔成像」光束、头部左右巡视 */
+.scan .pupil { transform: scale(.55); }
+.scan .iris { animation: spin 2s linear infinite; }
+.scan .beam { opacity: .28; animation: sweep 2.4s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.scan .head { animation: pan 2.4s ease-in-out infinite alternate; }
+.scan .gear { animation: spin 3s linear infinite; }
+
+/* fix：墨斗弹线、齿轮高速、手臂发力、翼半展 */
+.fix .gear { animation: spin .9s linear infinite; }
+.fix .arm-r { animation: pull .45s ease-in-out infinite alternate; }
+.fix .line { opacity: 1; animation: snap .45s ease-in-out infinite alternate; }
+.fix .wing-l { transform: rotate(-12deg); } .fix .wing-r { transform: rotate(12deg); }
+.fix .iris { animation: spin 1.2s linear infinite reverse; }
+
+/* done：木鸢展翼腾起、朱印「净」盖章、星光 */
+.done .float { animation: lift 1.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .shadow { animation: liftshadow 1.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.done .wing-l { animation: spreadl .4s ease-in-out infinite alternate; } .done .wing-r { animation: spreadr .4s ease-in-out infinite alternate; }
+.done .seal-pop { animation: stamp 1.6s cubic-bezier(.2,1.6,.4,1) infinite; }
+.done .spark { animation: spark 1.6s ease-out infinite; }
+.done .spark:nth-of-type(2) { animation-delay: .5s; } .done .spark:nth-of-type(3) { animation-delay: 1s; }
+
+/* alert：镜眼转朱红、齿轮卡住抖动、示警 */
+.alert .pupil { fill: var(--glow-alert); animation: flicker .5s steps(2) infinite; }
+.alert .eye-ring { stroke: var(--glow-alert); }
+.alert .gear { animation: jam .3s linear infinite; }
+.alert .head { animation: shake .4s linear infinite; }
+.alert .bubble { opacity: 1; animation: pop .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+
+@keyframes float { 50% { transform: translateY(-7px); } }
+@keyframes shadow { 50% { transform: scaleX(.8); opacity: .07; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 90%, 100% { transform: scale(1); } 94% { transform: scale(.15); } }
+@keyframes flapl { 50% { transform: rotate(-6deg); } } @keyframes flapr { 50% { transform: rotate(6deg); } }
+@keyframes sweep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes pan { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes pull { from { transform: rotate(0); } to { transform: rotate(14deg); } }
+@keyframes snap { from { transform: scaleY(1); opacity: .9; } to { transform: scaleY(.92) translateX(2px); opacity: .5; } }
+@keyframes lift { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-20px); } 70% { transform: translateY(-4px); } }
+@keyframes liftshadow { 40% { transform: scaleX(.6); opacity: .05; } }
+@keyframes spreadl { from { transform: rotate(-10deg); } to { transform: rotate(-30deg); } }
+@keyframes spreadr { from { transform: rotate(10deg); } to { transform: rotate(30deg); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-12deg); } 25% { opacity: 1; transform: scale(1) rotate(-8deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-8deg); } }
+@keyframes spark { 0% { opacity: 0; transform: scale(.3) rotate(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(90deg); } }
+@keyframes flicker { 50% { opacity: .55; } }
+@keyframes jam { 0%,100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2.5px); } 75% { transform: translateX(2.5px); } }
+@keyframes pop { to { transform: translateY(-4px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .bot *, .bot { animation: none !important; } }
+

@@ -1,0 +1,82 @@
+<svg class="bot" viewBox="0 0 220 240" aria-hidden="true">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C3B787"/><stop offset="1" stop-color="#9C8452"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFEF8"/><stop offset="1" stop-color="#F5F0E6"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#7BC092" stop-opacity="1"/><stop offset="1" stop-color="#7BC092" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle class="halo" cx="110" cy="120" r="96" fill="url(#halo)"/>
+  <ellipse class="shadow" cx="110" cy="228" rx="44" ry="6"/>
+  <!-- 小孔成像光束 -->
+  <path class="beam" d="M110 84 L62 226 L158 226 Z" fill="var(--glow)"/>
+  <g class="float">
+    <!-- 木鸢之翼：竹骨 + 绢面 -->
+    <g class="wing-l">
+      <path d="M84 120 L18 92 L26 116 L22 134 L84 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M84 126 L26 116 M84 132 L22 134 M84 122 L36 104" stroke="#806332" stroke-width="1.4" fill="none"/>
+    </g>
+    <g class="wing-r">
+      <path d="M136 120 L202 92 L194 116 L198 134 L136 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M136 126 L194 116 M136 132 L198 134 M136 122 L184 104" stroke="#806332" stroke-width="1.4" fill="none"/>
+    </g>
+    <!-- 底座：青铜悬浮环 -->
+    <path d="M86 186 L134 186 L128 198 L92 198 Z" fill="#2E5D4A"/>
+    <ellipse cx="110" cy="200" rx="20" ry="3" fill="var(--glow)" opacity=".7" filter="url(#glow)"/>
+    <!-- 左臂：榫卯关节 -->
+    <path d="M82 132 L66 156 L70 176" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="66" cy="156" r="5" fill="#2E5D4A"/><circle cx="70" cy="178" r="6" fill="#C3B787" stroke="#806332" stroke-width="2"/>
+    <!-- 身躯：木质机关 -->
+    <rect x="78" y="114" width="64" height="74" rx="18" fill="url(#wood)" stroke="#806332" stroke-width="2.5"/>
+    <path d="M86 128 H134 M86 176 H134" stroke="#806332" stroke-width="1.5" opacity=".6"/>
+    <!-- 胸口齿轮 -->
+    <g class="gear">
+      <circle cx="110" cy="152" r="14" fill="none" stroke="#2E5D4A" stroke-width="6" stroke-dasharray="4.4 3"/>
+      <circle cx="110" cy="152" r="10" fill="#2E5D4A"/>
+      <path d="M110 144 V160 M102 152 H118" stroke="#C3B787" stroke-width="2"/>
+    </g>
+    <circle cx="110" cy="152" r="3" fill="var(--glow)"/>
+    <!-- 朱印「墨」 -->
+    <rect x="124" y="164" width="12" height="12" rx="1.5" fill="#C41E3A"/>
+    <text x="130" y="173.5" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">墨</text>
+    <!-- 右臂 + 墨斗 -->
+    <g class="arm-r">
+      <path d="M138 132 L156 152 L160 168" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="156" cy="152" r="5" fill="#2E5D4A"/>
+      <rect x="148" y="166" width="26" height="16" rx="4" fill="#806332"/>
+      <circle cx="157" cy="174" r="5.5" fill="#C3B787" stroke="#1D1B1C" stroke-width="1.5"/>
+      <circle cx="157" cy="174" r="1.6" fill="#1D1B1C"/>
+      <path d="M174 170 L180 170" stroke="#1D1B1C" stroke-width="2"/>
+    </g>
+    <!-- 墨斗弹出的准绳 -->
+    <path class="line" d="M180 170 L198 226" stroke="#1D1B1C" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <!-- 头部 -->
+    <g class="head">
+      <rect x="68" y="44" width="84" height="74" rx="28" fill="url(#face)" stroke="#806332" stroke-width="2.5"/>
+      <!-- 墨家布冠 + 发髻 + 簪 -->
+      <path class="cap" d="M70 62 Q110 30 150 62 L150 56 Q110 22 70 56 Z" fill="#1D1B1C"/>
+      <rect class="cap" x="66" y="52" width="88" height="12" rx="6" fill="#1D1B1C"/>
+      <circle class="cap" cx="110" cy="32" r="11" fill="#1D1B1C"/>
+      <path d="M90 30 L130 34" stroke="#806332" stroke-width="3" stroke-linecap="round"/>
+      <!-- 镜眼：小孔成像 + 光圈叶片 -->
+      <circle class="eye-ring" cx="110" cy="88" r="20" fill="#1D1B1C" stroke="#2E5D4A" stroke-width="4"/>
+      <g class="iris" stroke="#4A4950" stroke-width="2" fill="none">
+        <path d="M110 70 Q120 77 117 87"/><path d="M110 70 Q120 77 117 87" transform="rotate(60 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(120 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(180 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(240 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(300 110 88)"/>
+      </g>
+      <circle class="pupil" cx="110" cy="88" r="7" filter="url(#glow)"/>
+      <circle cx="104" cy="82" r="2.2" fill="#FFFEF8" opacity=".85"/>
+      <!-- 面颊刻度 -->
+      <path d="M80 98 h8 M80 103 h5 M140 98 h-8 M140 103 h-5" stroke="#C3B787" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- 完成：朱印「净」 -->
+  <g class="seal-pop"><rect x="160" y="28" width="34" height="34" rx="4" fill="#C41E3A"/><rect x="163" y="31" width="28" height="28" rx="2" fill="none" stroke="#FFFEF8" stroke-width="1.2"/><text x="177" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">净</text></g>
+  <g fill="var(--spark)">
+    <path class="spark" d="M30 50 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5z"/>
+    <path class="spark" d="M200 150 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+    <path class="spark" d="M22 170 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/>
+  </g>
+  <!-- 示警 -->
+  <g class="bubble"><rect x="158" y="18" width="36" height="36" rx="12" fill="#9E2F2F"/><path d="M168 52 L172 62 L178 52Z" fill="#9E2F2F"/><text x="176" y="45" text-anchor="middle" font-size="26" font-weight="700" fill="#FFFEF8">!</text></g>
+</svg>
