@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>墨小净 · 界面 v2 效果图</title>
+<style>
+:root {
+  --bg: #F8F4ED; --bg-2: #EFE9DF; --surface: #FFFEF8; --inset: #F5F0E6; --glass: rgba(255,254,248,.78);
+  --line: rgba(29,27,28,.10); --line-strong: #BBB5AC;
+  --text: #1D1B1C; --text-2: #3B3A3E; --text-3: #424B50;
+  --accent: #2E5D4A; --accent-soft: #EEF7F2; --on-accent: #FFFEF8; --accent-glow: rgba(46,93,74,.18);
+  --ok: #2E5D4A; --ok-bg: #EEF7F2; --warn: #806332; --warn-bg: #F9F4DC;
+  --danger: #9E2F2F; --danger-bg: #F2CAC9; --info: #2A3C5C; --info-bg: #E6F2FF;
+  --glow: #7BC092; --glow-alert: #EF82A0; --spark: #F8C471; --bot-rim: transparent; --bot-halo: 0;
+  --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 8px 24px rgba(29,27,28,.06);
+}
+:root[data-theme="dark"] {
+  --bg: #141414; --bg-2: #1A1A1A; --surface: #232323; --inset: #2E2E2E; --glass: rgba(35,35,35,.72);
+  --line: rgba(248,244,237,.08); --line-strong: #867E76;
+  --text: #F8F4ED; --text-2: #E4DFD7; --text-3: #BBB5AC;
+  --accent: #7BC092; --accent-soft: #1A3B2E; --on-accent: #1A1A1A; --accent-glow: rgba(123,192,146,.22);
+  --ok: #7BC092; --ok-bg: #1A3B2E; --warn: #F8C471; --warn-bg: #4D4030;
+  --danger: #F2B9B2; --danger-bg: #481E1C; --info: #C3D7DF; --info-bg: #1A3A5F;
+  --bot-rim: #A49C93; --bot-halo: .16;
+  --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif; }
+h1, h2, h3 { font-family: "Noto Serif SC", "Songti SC", serif; margin: 0; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--inset); color: var(--text); padding: 7px 14px; }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; box-shadow: 0 6px 20px var(--accent-glow); }
+button.ghost { background: transparent; color: var(--text-2); }
+button.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--text-3); }
+.page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+.page > header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.page > header h1 { font-size: 26px; }
+.frame-title { margin: 34px 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.frame-title h2 { font-size: 18px; }
+
+/* ---------- 窗口 ---------- */
+.win { position: relative; height: 720px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong);
+  background: radial-gradient(900px 500px at 82% -10%, var(--accent-glow), transparent 60%), var(--bg-2);
+  display: grid; grid-template-columns: 68px minmax(0,1fr); grid-template-rows: minmax(0,1fr); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+.rail { background: var(--bg); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 6px; }
+.rail .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--inset); display: grid; place-items: center; overflow: hidden; margin-bottom: 10px; }
+.rail .logo .bot { width: 36px; }
+.rail a { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--text-3); text-decoration: none; font-size: 11px; gap: 0; }
+.rail a svg { width: 20px; height: 20px; }
+.rail a.on { background: var(--accent-soft); color: var(--accent); }
+.rail .sp { flex: 1; }
+.body { min-width: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; gap: 12px; }
+.crumbs { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-3); }
+.crumbs b { color: var(--text); }
+.chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--inset); color: var(--text-2); border: 1px solid var(--line); white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.content { overflow: auto; padding: 0 20px 16px; min-height: 0; }
+
+/* ---------- 体检概览 ---------- */
+.overview { display: grid; grid-template-columns: 220px minmax(0,1fr) 260px; gap: 18px; align-items: center;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+.ring { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+.ring svg.r { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring .bot { position: absolute; left: 50%; top: 50%; width: 132px; transform: translate(-50%,-54%); }
+.score { text-align: left; }
+.score .num { font: 700 56px/1 "Noto Serif SC", serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.score .num small { font-size: 18px; color: var(--text-3); margin-left: 4px; }
+.score .lvl { color: var(--warn); font-weight: 600; margin-top: 4px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 14px; }
+.kpi { background: var(--inset); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.kpi b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12px; color: var(--text-3); }
+.cta { display: grid; gap: 8px; }
+.cta .primary { padding: 14px 16px; font-size: 16px; border-radius: 14px; }
+.cta .hint { font-size: 12px; color: var(--text-3); text-align: center; }
+
+/* ---------- 冲突提示 ---------- */
+.alertbar { margin-top: 14px; display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center;
+  border-radius: 16px; padding: 12px 14px; background: linear-gradient(90deg, var(--danger-bg), transparent 140%); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); }
+.alertbar .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--danger); color: var(--bg); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.alertbar b { color: var(--danger); }
+.alertbar .act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ---------- 分类卡片 ---------- */
+.sec-h { display: flex; justify-content: space-between; align-items: center; margin: 18px 2px 10px; gap: 10px; flex-wrap: wrap; }
+.sec-h h3 { font-size: 15px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 12px 16px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 4px 12px; align-items: start; cursor: pointer; transition: transform .15s, border-color .15s; min-width: 0; }
+.card:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow); }
+.card::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sev, var(--line)); }
+.card.off { opacity: .55; }
+.card .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--inset); display: grid; place-items: center; color: var(--sev, var(--text-2)); }
+.card .ic svg { width: 20px; height: 20px; }
+.card .t { font-weight: 700; font-size: 15px; display: flex; gap: 6px; align-items: baseline; }
+.card .t em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--sev, var(--text)); }
+.card .d { grid-column: 2 / 4; font-size: 12.5px; color: var(--text-3); min-width: 0; }
+.card .f { grid-column: 2 / 4; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.sev-hi { --sev: var(--danger); } .sev-mid { --sev: var(--warn); } .sev-lo { --sev: var(--accent); } .sev-info { --sev: var(--info); }
+
+/* 开关 */
+.sw { position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--line-strong); border: 0; padding: 0; transition: background .15s; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); transition: transform .15s; }
+.sw[aria-checked="true"] { background: var(--accent); }
+.sw[aria-checked="true"]::after { transform: translateX(18px); }
+
+/* ---------- 底部操作条 ---------- */
+.dock { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line);
+  background: var(--glass); backdrop-filter: blur(14px); flex-wrap: wrap; }
+.dock .sum { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+.dock .sum b { color: var(--text); font-variant-numeric: tabular-nums; }
+.dock .btns { display: flex; gap: 8px; }
+
+/* ---------- 分类详情抽屉 ---------- */
+.drawer { position: absolute; right: 0; top: 0; bottom: 0; width: min(520px, 92%); background: var(--surface); border-left: 1px solid var(--line-strong);
+  box-shadow: -20px 0 50px rgba(0,0,0,.3); display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; z-index: 3; }
+.drawer.hide { display: none; }
+.dh { padding: 16px 18px 10px; display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 12px; align-items: center; }
+.dh .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--inset); display: grid; place-items: center; color: var(--sev); }
+.dh .ic svg { width: 20px; height: 20px; }
+.seg { display: inline-flex; background: var(--inset); padding: 3px; border-radius: 10px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; font-size: 13px; color: var(--text-2); }
+.seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.dtools { padding: 0 18px 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.items { overflow: auto; padding: 0 10px; }
+.item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding: 10px 8px; border-top: 1px solid var(--line); align-items: start; }
+.item:first-child { border-top: 0; }
+.item .n { font-weight: 600; overflow-wrap: anywhere; }
+.item .n .tag { font-weight: 500; margin-left: 6px; }
+.item .m { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
+.item .m code { font: 12px ui-monospace, Consolas, monospace; color: var(--text-2); }
+.tag { font-size: 11.5px; padding: 1px 7px; border-radius: 6px; white-space: nowrap; display: inline-block; }
+.t-hi { background: var(--danger-bg); color: var(--danger); } .t-mid { background: var(--warn-bg); color: var(--warn); }
+.t-lo { background: var(--ok-bg); color: var(--ok); } .t-info { background: var(--info-bg); color: var(--info); }
+.df { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 2; }
+.scrim.hide { display: none; }
+
+/* ---------- 扫描中 ---------- */
+.scanning { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 24px; align-items: center; height: 100%; padding: 10px 10px 20px; }
+.scanning .ring { width: 260px; height: 260px; }
+.scanning .ring .bot { width: 170px; }
+.lane { display: grid; gap: 8px; }
+.lane .ln { display: grid; grid-template-columns: 28px minmax(0,1fr) 70px; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.lane .ln .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; grid-column: 2; }
+.lane .ln .bar b { display: block; height: 100%; background: var(--accent); }
+.lane .ln .st { text-align: right; font-size: 12px; color: var(--text-3); grid-row: 1 / 3; grid-column: 3; }
+.lane .ln .ic { grid-row: 1 / 3; color: var(--text-3); }
+.lane .ln.done .ic { color: var(--accent); }
+.lane .ln.now { border-color: var(--accent); }
+
+/* 形象 */
+.bot { width: 100%; height: auto; display: block; overflow: visible; }
+.bot * { transform-box: fill-box; }
+.bot .float { transform-origin: 50% 100%; }
+.bot .shadow { fill: #000; opacity: .3; }
+.bot .cap { stroke: var(--bot-rim); stroke-width: 1.5; }
+.bot .halo { opacity: var(--bot-halo); }
+.bot .wing-l { transform-origin: 100% 40%; } .bot .wing-r { transform-origin: 0% 40%; }
+.bot .iris path { transform-box: view-box; }
+.bot .pupil { fill: var(--glow); }
+.bot .beam, .bot .line, .bot .spark, .bot .seal-pop, .bot .bubble { opacity: 0; }
+.bot.scan .beam { opacity: .25; } .bot.scan .pupil { transform: scale(.55); transform-origin: center; }
+.bot.alert .pupil { fill: var(--glow-alert); } .bot.alert .eye-ring { stroke: var(--glow-alert); }
+.bot.mini .halo, .bot.mini .shadow { display: none; }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 12px; margin-top: 12px; }
+.notes div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; }
+.notes b { display: block; margin-bottom: 4px; }
+@media (max-width: 860px) {
+  .overview { grid-template-columns: 1fr; text-align: center; } .score { text-align: center; }
+  .scanning { grid-template-columns: 1fr; }
+  .win { height: auto; min-height: 720px; }
+}
+
+.boost { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 26px; align-items: center; padding: 18px 22px; border-radius: 22px;
+  background: radial-gradient(500px 300px at 15% 40%, var(--accent-glow), transparent 70%), var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.boost-bot .bot { max-width: 270px; margin: 0 auto; }
+.boost .big { font: 700 34px/1.2 "Noto Serif SC", serif; margin: 2px 0 14px; }
+.boost .big em { font-style: normal; color: var(--accent); font-size: 52px; font-variant-numeric: tabular-nums; }
+.meters { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+.meter { background: var(--inset); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.meter .lb { font-size: 12px; color: var(--text-3); }
+.meter .mv { display: flex; gap: 8px; align-items: baseline; }
+.meter .mv s { color: var(--text-3); font-size: 15px; }
+.meter .mv b { font-size: 26px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.meter .mb { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.meter .mb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+.meter .mb i.was { background: color-mix(in srgb, var(--danger) 45%, transparent); }
+.plist { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.next { margin-top: 14px; display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 4px 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.next .bar2 { grid-column: 2; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .next .bar2 b { display: block; height: 100%; background: var(--accent); }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); grid-row: 1 / 3; }
+.bot.done .seal-pop { opacity: 1; transform: rotate(-8deg); transform-origin: center; }
+.bot.done .spark { opacity: 1; }
+.bot.done .wing-l { transform: rotate(-24deg); } .bot.done .wing-r { transform: rotate(24deg); }
+@media (max-width: 860px) { .boost { grid-template-columns: 1fr; } .meters { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div><h1>墨小净 · 界面 v2 效果图</h1><div class="muted">按类别聚合、整类开关、一键处理 · 默认深色 · 待你确认</div></div>
+    <div style="display:flex;gap:8px"><button id="theme">浅色</button></div>
+  </header>
+
+  <div class="frame-title"><h2>⓪ 打开即提速（核心亮点）</h2><span class="muted">双击 exe → 同意一次管理员权限 → 3 秒内自动挂起后台流氓进程，前后对比一目了然；深度体检在后台继续</span></div>
+  <div class="win" id="w0"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
+    <div class="body">
+      <div class="topbar"><div class="crumbs"><b>立即提速</b><span>· 打开后 2.8 秒完成</span></div><button class="ghost">⤓ 缩到悬浮</button></div>
+      <div class="content">
+        <div class="boost">
+          <div class="boost-bot"><div class="mount" data-state="done"></div></div>
+          <div class="boost-main">
+            <div class="muted">已经帮你提速</div>
+            <div class="big">挂起了 <em>11</em> 个后台流氓进程</div>
+            <div class="meters">
+              <div class="meter"><span class="lb">CPU</span><div class="mv"><s>87%</s><b>21%</b></div><div class="mb"><i style="width:87%" class="was"></i><i style="width:21%"></i></div></div>
+              <div class="meter"><span class="lb">内存</span><div class="mv"><s>92%</s><b>61%</b></div><div class="mb"><i style="width:92%" class="was"></i><i style="width:61%"></i></div></div>
+              <div class="meter"><span class="lb">磁盘</span><div class="mv"><s>100%</s><b>12%</b></div><div class="mb"><i style="width:100%" class="was"></i><i style="width:12%"></i></div></div>
+            </div>
+            <div class="plist"><span class="chip">PopNews.exe</span><span class="chip">run.exe</span><span class="chip">zhuomian_tq.exe</span><span class="chip">kx8_helper.exe</span><span class="chip">… 另 7 个</span><button class="ghost" style="padding:2px 8px;font-size:12px">查看 / 恢复</button></div>
+            <div class="muted" style="font-size:12.5px">只是暂停，不是结束：你正在用的软件、系统进程和安全软件都没动，点「恢复」立刻还原。</div>
+          </div>
+        </div>
+        <div class="next">
+          <div class="spin"></div>
+          <div><b>正在后台深度体检</b><div class="muted" style="font-size:12.5px">启动项、计划任务、服务、浏览器、已安装软件 · 约 30 秒，完成后自动出结果，你现在就可以去用电脑</div></div>
+          <div class="bar2"><b style="width:46%"></b></div>
+        </div>
+      </div>
+      <div class="dock"><div class="sum"><span>电脑已经变快了</span><span class="muted">关掉墨小净也不会恢复这些进程，重启电脑后才会恢复</span></div><div class="btns"><button class="ghost">全部恢复</button><button class="primary">查看体检结果</button></div></div>
+    </div>
+  </div>
+
+  <div class="frame-title"><h2>① 体检结果：按类别聚合</h2><span class="muted">每类一张卡片，右上开关决定整类处理与否；点卡片打开详情</span></div>
+  <div class="win" id="w1"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
+    <div class="body">
+      <div class="topbar">
+        <div class="crumbs"><b>体检结果</b><span>· 2 分钟前完成 · 共检查 1,284 项</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="chip ok">已挂起 6 个后台进程，可随时恢复</span><button class="ghost">⤓ 缩到悬浮</button></div>
+      </div>
+      <div class="content">
+        <div class="overview">
+          <div class="ring">
+            <svg class="r" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="100" cy="100" r="90" fill="none" stroke="var(--warn)" stroke-width="10" stroke-linecap="round" stroke-dasharray="565" stroke-dashoffset="215"/></svg>
+            <div class="mount" data-state="alert"></div>
+          </div>
+          <div class="score">
+            <div class="muted">电脑健康分</div>
+            <div class="num">62<small>/ 100</small></div>
+            <div class="lvl">有 3 处劫持和 2 个捆绑推广软件，处理后预计 94 分</div>
+            <div class="kpis">
+              <div class="kpi"><b>-18 秒</b><span>预计开机提速</span></div>
+              <div class="kpi"><b>-1.2 GB</b><span>常驻内存</span></div>
+              <div class="kpi"><b>21%</b><span>CPU（挂起前 87%）</span></div>
+            </div>
+          </div>
+          <div class="cta">
+            <button class="primary">一键处理 23 项</button>
+            <div class="hint">先建还原点 · 文件只隔离不删除 · 全部可撤销</div>
+            <button class="ghost">导出体检报告</button>
+          </div>
+        </div>
+
+        <div class="alertbar">
+          <div class="ic">!</div>
+          <div><b>检测到 360安全卫士</b>：它会拦截并还原墨小净的修复，且常驻弹窗推广。建议先用它自带的卸载程序卸掉，再一键处理，效果最好。</div>
+          <div class="act"><button class="danger">打开官方卸载程序</button><button class="ghost">保留，我知道风险</button></div>
+        </div>
+
+        <div class="sec-h"><h3>需要处理</h3><span class="muted" style="font-size:12px">开关打开 = 一键处理时包含这一类</span></div>
+        <div class="cards" id="cards"></div>
+      </div>
+      <div class="dock">
+        <div class="sum"><span>已选 <b id="selN">23</b> 项</span><span>来自 <b id="selC">6</b> 类</span><span class="muted">处理前自动创建系统还原点</span></div>
+        <div class="btns"><button class="ghost">恢复全部挂起进程</button><button class="primary">一键处理 <span id="selN2">23</span> 项</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-title"><h2>② 分类详情：整类操作 + 逐项微调</h2><span class="muted">以「系统服务优化」为例：微软自带但多数家用电脑用不到的服务</span></div>
+  <div class="win" id="w2"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
+    <div class="body">
+      <div class="topbar"><div class="crumbs"><b>体检结果</b></div><span></span></div>
+      <div class="content"><div class="cards" id="cards2"></div></div>
+      <div class="dock"><div class="sum"></div><div class="btns"><button class="primary">一键处理 23 项</button></div></div>
+    </div>
+    <div class="scrim"></div>
+    <aside class="drawer sev-mid">
+      <div class="dh">
+        <div class="ic"></div>
+        <div><h3 style="font-size:17px">系统服务优化 <span class="muted" style="font:500 13px system-ui">9 项</span></h3><div class="muted" style="font-size:12.5px">只改启动方式，不删除服务；随时一键还原</div></div>
+        <button class="ghost" aria-label="关闭">✕</button>
+      </div>
+      <div class="dtools">
+        <div class="seg" role="group" aria-label="整类操作"><button class="on">推荐项</button><button>全部</button><button>全不选</button></div>
+        <div class="seg" role="group" aria-label="处理方式"><button class="on">改为手动</button><button>禁用</button></div>
+      </div>
+      <div class="items" id="svcItems"></div>
+      <div class="df"><span class="muted" style="font-size:12.5px">已选 6 / 9 · 预计少占 420 MB 内存</span><button class="primary">应用到这一类</button></div>
+    </aside>
+  </div>
+
+  <div class="frame-title"><h2>③ 体检中：各类别实时出结果</h2><span class="muted">急救挂起先完成，其余类别并行检查，不再是一条进度条干等</span></div>
+  <div class="win" id="w3"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
+    <div class="body">
+      <div class="topbar"><div class="crumbs"><b>正在体检</b><span>· 已用 34 秒</span></div><span class="chip ok">已挂起 6 个后台进程</span></div>
+      <div class="content">
+        <div class="scanning">
+          <div class="ring">
+            <svg class="r" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="100" cy="100" r="90" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="565" stroke-dashoffset="200"/></svg>
+            <div class="mount" data-state="scan"></div>
+          </div>
+          <div class="lane" id="lane"></div>
+        </div>
+      </div>
+      <div class="dock"><div class="sum"><span>已发现 <b>17</b> 项</span><span class="muted">可以先缩到悬浮窗去干别的</span></div><div class="btns"><button class="ghost">取消</button></div></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>流程</b>双击打开 → 自动提速（不用点任何按钮）→ 后台体检 → 看分类结果（整类开关）→ 一键处理。提速永远是第一屏、第一件事。</div>
+    <div><b>系统服务优化</b>只针对微软自带、家用场景用不到的服务（遥测、Xbox、传真、零售演示等），分「推荐 / 按需」两档；核心服务永远不碰，只改启动方式，可一键还原。</div>
+    <div><b>捆绑推广软件</b>单独一类，给出卸载建议并调用软件自己的官方卸载程序；像 360 这类会和清理冲突的，在顶部用红色横幅专门提示。</div>
+    <div><b>界面风格</b>窄图标导航 + 健康分圆环 + 卡片网格 + 底部固定操作条；毛玻璃与梅子青光晕，深浅色都按鉴色令牌取色。</div>
+  </div>
+</div>
+
+<template id="bot-tpl"><svg class="bot" viewBox="0 0 220 240" aria-hidden="true">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C3B787"/><stop offset="1" stop-color="#9C8452"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFEF8"/><stop offset="1" stop-color="#F5F0E6"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#7BC092" stop-opacity="1"/><stop offset="1" stop-color="#7BC092" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle class="halo" cx="110" cy="120" r="96" fill="url(#halo)"/>
+  <ellipse class="shadow" cx="110" cy="228" rx="44" ry="6"/>
+  <!-- 小孔成像光束 -->
+  <path class="beam" d="M110 84 L62 226 L158 226 Z" fill="var(--glow)"/>
+  <g class="float">
+    <!-- 木鸢之翼：竹骨 + 绢面 -->
+    <g class="wing-l">
+      <path d="M84 120 L18 92 L26 116 L22 134 L84 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M84 126 L26 116 M84 132 L22 134 M84 122 L36 104" stroke="#806332" stroke-width="1.4" fill="none"/>
+    </g>
+    <g class="wing-r">
+      <path d="M136 120 L202 92 L194 116 L198 134 L136 140 Z" fill="#F9F4DC" fill-opacity=".92" stroke="#806332" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M136 126 L194 116 M136 132 L198 134 M136 122 L184 104" stroke="#806332" stroke-width="1.4" fill="none"/>
+    </g>
+    <!-- 底座：青铜悬浮环 -->
+    <path d="M86 186 L134 186 L128 198 L92 198 Z" fill="#2E5D4A"/>
+    <ellipse cx="110" cy="200" rx="20" ry="3" fill="var(--glow)" opacity=".7" filter="url(#glow)"/>
+    <!-- 左臂：榫卯关节 -->
+    <path d="M82 132 L66 156 L70 176" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="66" cy="156" r="5" fill="#2E5D4A"/><circle cx="70" cy="178" r="6" fill="#C3B787" stroke="#806332" stroke-width="2"/>
+    <!-- 身躯：木质机关 -->
+    <rect x="78" y="114" width="64" height="74" rx="18" fill="url(#wood)" stroke="#806332" stroke-width="2.5"/>
+    <path d="M86 128 H134 M86 176 H134" stroke="#806332" stroke-width="1.5" opacity=".6"/>
+    <!-- 胸口齿轮 -->
+    <g class="gear">
+      <circle cx="110" cy="152" r="14" fill="none" stroke="#2E5D4A" stroke-width="6" stroke-dasharray="4.4 3"/>
+      <circle cx="110" cy="152" r="10" fill="#2E5D4A"/>
+      <path d="M110 144 V160 M102 152 H118" stroke="#C3B787" stroke-width="2"/>
+    </g>
+    <circle cx="110" cy="152" r="3" fill="var(--glow)"/>
+    <!-- 朱印「墨」 -->
+    <rect x="124" y="164" width="12" height="12" rx="1.5" fill="#C41E3A"/>
+    <text x="130" y="173.5" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">墨</text>
+    <!-- 右臂 + 墨斗 -->
+    <g class="arm-r">
+      <path d="M138 132 L156 152 L160 168" stroke="#806332" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="156" cy="152" r="5" fill="#2E5D4A"/>
+      <rect x="148" y="166" width="26" height="16" rx="4" fill="#806332"/>
+      <circle cx="157" cy="174" r="5.5" fill="#C3B787" stroke="#1D1B1C" stroke-width="1.5"/>
+      <circle cx="157" cy="174" r="1.6" fill="#1D1B1C"/>
+      <path d="M174 170 L180 170" stroke="#1D1B1C" stroke-width="2"/>
+    </g>
+    <!-- 墨斗弹出的准绳 -->
+    <path class="line" d="M180 170 L198 226" stroke="#1D1B1C" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <!-- 头部 -->
+    <g class="head">
+      <rect x="68" y="44" width="84" height="74" rx="28" fill="url(#face)" stroke="#806332" stroke-width="2.5"/>
+      <!-- 墨家布冠 + 发髻 + 簪 -->
+      <path class="cap" d="M70 62 Q110 30 150 62 L150 56 Q110 22 70 56 Z" fill="#1D1B1C"/>
+      <rect class="cap" x="66" y="52" width="88" height="12" rx="6" fill="#1D1B1C"/>
+      <circle class="cap" cx="110" cy="32" r="11" fill="#1D1B1C"/>
+      <path d="M90 30 L130 34" stroke="#806332" stroke-width="3" stroke-linecap="round"/>
+      <!-- 镜眼：小孔成像 + 光圈叶片 -->
+      <circle class="eye-ring" cx="110" cy="88" r="20" fill="#1D1B1C" stroke="#2E5D4A" stroke-width="4"/>
+      <g class="iris" stroke="#4A4950" stroke-width="2" fill="none">
+        <path d="M110 70 Q120 77 117 87"/><path d="M110 70 Q120 77 117 87" transform="rotate(60 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(120 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(180 110 88)"/>
+        <path d="M110 70 Q120 77 117 87" transform="rotate(240 110 88)"/><path d="M110 70 Q120 77 117 87" transform="rotate(300 110 88)"/>
+      </g>
+      <circle class="pupil" cx="110" cy="88" r="7" filter="url(#glow)"/>
+      <circle cx="104" cy="82" r="2.2" fill="#FFFEF8" opacity=".85"/>
+      <!-- 面颊刻度 -->
+      <path d="M80 98 h8 M80 103 h5 M140 98 h-8 M140 103 h-5" stroke="#C3B787" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- 完成：朱印「净」 -->
+  <g class="seal-pop"><rect x="160" y="28" width="34" height="34" rx="4" fill="#C41E3A"/><rect x="163" y="31" width="28" height="28" rx="2" fill="none" stroke="#FFFEF8" stroke-width="1.2"/><text x="177" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#FFFEF8" font-family="Noto Serif SC, serif">净</text></g>
+  <g fill="var(--spark)">
+    <path class="spark" d="M30 50 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5z"/>
+    <path class="spark" d="M200 150 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+    <path class="spark" d="M22 170 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/>
+  </g>
+  <!-- 示警 -->
+  <g class="bubble"><rect x="158" y="18" width="36" height="36" rx="12" fill="#9E2F2F"/><path d="M168 52 L172 62 L178 52Z" fill="#9E2F2F"/><text x="176" y="45" text-anchor="middle" font-size="26" font-weight="700" fill="#FFFEF8">!</text></g>
+</svg></template>
+<script>
+const I = {
+  proc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>',
+  web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+  boot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg>',
+  task: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  svc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+  pkg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+const cats = [
+  ['sev-hi', 'web', '浏览器劫持', 3, '主页被改为 hao***.com，快捷方式被追加网址', ['恢复默认主页', '修复 2 个快捷方式'], true],
+  ['sev-hi', 'pkg', '捆绑推广软件', 2, '360安全卫士、某驱动助手：弹窗推广、开机自启、会还原修复', ['建议卸载', '调用官方卸载程序'], true],
+  ['sev-mid', 'proc', '后台流氓进程', 6, '已挂起，CPU 从 87% 降到 21%；处理后不再自启', ['已挂起 · 可恢复'], true],
+  ['sev-mid', 'boot', '启动项', 5, 'PopNews、kx8_helper 等拖慢开机约 18 秒', ['删除 3', '禁用 2'], true],
+  ['sev-mid', 'task', '计划任务', 2, '伪装成 \\Microsoft\\ 的 UpdateSvcX 每 30 分钟拉起无签名程序', ['删除 1', '禁用 1'], true],
+  ['sev-lo', 'svc', '系统服务优化', 9, '遥测、Xbox、传真、零售演示等微软服务，家用基本用不到', ['推荐 6', '按需 3'], true],
+  ['sev-info', 'cloud', '待云端分析', 1, '本地规则没覆盖，等服务端 AI 给出处理方法，暂不处理', ['排队中'], false],
+];
+function makeBot(state, mini) {
+  const tpl = document.getElementById('bot-tpl');
+  const node = tpl.content.firstElementChild.cloneNode(true);
+  const k = '-' + Math.random().toString(36).slice(2, 7);
+  node.querySelectorAll('[id]').forEach(el => el.id += k);
+  node.querySelectorAll('*').forEach(el => { for (const a of ['fill', 'filter']) { const v = el.getAttribute(a); if (v && v.startsWith('url(#')) el.setAttribute(a, v.replace(')', k + ')')); } });
+  node.classList.add(state); if (mini) { node.classList.add('mini'); node.setAttribute('viewBox', '58 16 104 108'); }
+  return node;
+}
+document.querySelectorAll('.mount').forEach(m => m.append(makeBot(m.dataset.state)));
+document.querySelectorAll('.rail .logo').forEach(m => m.append(makeBot('idle', true)));
+function card(c, i, interactive) {
+  const [sev, ic, t, n, d, f, on] = c;
+  const el = document.createElement('div');
+  el.className = `card ${sev}${on ? '' : ' off'}${!interactive && ic === 'svc' ? ' sel' : ''}`;
+  el.innerHTML = `<div class="ic">${I[ic]}</div><div class="t">${t}<em>${n}</em></div>
+    <button class="sw" role="switch" aria-checked="${on}" aria-label="处理${t}"></button>
+    <div class="d">${d}</div><div class="f">${f.map(x => `<span class="chip">${x}</span>`).join('')}</div>`;
+  const sw = el.querySelector('.sw');
+  sw.onclick = (e) => { e.stopPropagation(); c[6] = !c[6]; sw.setAttribute('aria-checked', c[6]); el.classList.toggle('off', !c[6]); sum(); };
+  return el;
+}
+function sum() {
+  const sel = cats.filter(c => c[6] && c[2] !== '待云端分析');
+  const n = sel.reduce((a, c) => a + c[3], 0);
+  document.getElementById('selN').textContent = n; document.getElementById('selN2').textContent = n;
+  document.getElementById('selC').textContent = sel.length;
+  document.querySelectorAll('.cta .primary').forEach(b => b.textContent = `一键处理 ${n} 项`);
+}
+cats.forEach((c, i) => document.getElementById('cards').append(card(c, i, true)));
+cats.forEach((c, i) => document.getElementById('cards2').append(card([...c], i, false)));
+const svc = [
+  ['DiagTrack', '已连接用户体验和遥测', '向微软发送使用数据', '推荐', true],
+  ['XblAuthManager / XblGameSave / XboxNetApiSvc', 'Xbox 相关 3 个服务', '不玩 Xbox / Game Pass 用不到', '推荐', true],
+  ['Fax', '传真', '几乎没人用', '推荐', true],
+  ['RetailDemo', '零售演示服务', '只用于商店样机', '推荐', true],
+  ['MapsBroker', '已下载的地图管理器', '不用离线地图就用不到', '推荐', true],
+  ['WerSvc', 'Windows 错误报告', '关闭后崩溃不再上报微软', '推荐', true],
+  ['SysMain', 'SysMain（原 Superfetch）', '机械硬盘上常导致磁盘 100%；固态硬盘建议保留', '按需', false],
+  ['WSearch', 'Windows Search 索引', '关闭后开始菜单/文件搜索变慢', '按需', false],
+  ['Spooler', '打印后台处理程序', '没有打印机才建议关闭', '按需', false],
+];
+document.getElementById('svcItems').innerHTML = svc.map(([n, d, why, lv, on]) => `
+  <div class="item"><div class="n">${d}<span class="tag ${lv === '推荐' ? 't-lo' : 't-mid'}">${lv}</span></div>
+  <button class="sw" role="switch" aria-checked="${on}" aria-label="${d}"></button>
+  <div class="m"><code>${n}</code> · ${why} · 当前：自动</div></div>`).join('');
+const lanes = [['proc', '急救：挂起后台流氓进程', 100, '6 个已挂起'], ['web', '浏览器与快捷方式', 100, '发现 3'], ['boot', '启动项', 100, '发现 5'], ['task', '计划任务', 70, '检查中…'], ['svc', '系统服务', 45, '检查中…'], ['pkg', '已安装软件', 20, '检查中…'], ['shield', 'hosts、代理与证书', 0, '等待']];
+document.getElementById('lane').innerHTML = lanes.map(([ic, t, p, st]) => `
+  <div class="ln ${p === 100 ? 'done' : p > 0 ? 'now' : ''}"><span class="ic">${p === 100 ? '✓' : I[ic].replace('<svg', '<svg width="18" height="18"')}</span>
+  <span>${t}</span><span class="st">${st}</span><div class="bar"><b style="width:${p}%"></b></div></div>`).join('');
+document.querySelectorAll('.dh .ic').forEach(e => e.innerHTML = I.svc);
+document.querySelectorAll('.rail').forEach(r => r.querySelectorAll('a[data-i]').forEach(a => a.innerHTML = I[a.dataset.i]));
+const tb = document.getElementById('theme');
+function setTheme(t) { document.documentElement.dataset.theme = t; tb.textContent = t === 'dark' ? '浅色' : '深色'; }
+tb.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+if (location.hash === '#light') setTheme('light');
+</script>
+</body>
+</html>

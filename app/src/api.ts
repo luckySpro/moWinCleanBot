@@ -1,10 +1,12 @@
-import type { BoostItem, HelperInfo, PlanItem, RunState, ScanProgress, Session, UpdateStatus } from './types'
+import type { BoostItem, HelperInfo, PlanItem, RunState, ScanProgress, Session, SysStats, UpdateStatus } from './types'
 import { demoApi } from './demo'
 
 export interface Api {
   /** 启动提权助手并握手（会弹出 Windows UAC）。 */
   start(): Promise<HelperInfo>
   boostPlan(): Promise<BoostItem[]>
+  /** 系统负载（普通权限即可读取）。 */
+  stats(): Promise<SysStats>
   suspend(pids: number[]): Promise<{ ok: number[]; failed: [number, string][] }>
   resume(pids: number[]): Promise<{ ok: number[]; failed: [number, string][] }>
   scan(onProgress: (p: ScanProgress) => void): Promise<PlanItem[]>
@@ -33,6 +35,7 @@ async function tauriApi(): Promise<Api> {
     isDemo: false,
     start: () => invoke('helper_start'),
     boostPlan: () => invoke('boost_plan'),
+    stats: () => invoke('sys_stats'),
     suspend: (pids) => invoke('suspend', { pids }),
     resume: (pids) => invoke('resume', { pids }),
     async scan(onProgress) {

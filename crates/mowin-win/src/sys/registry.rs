@@ -320,3 +320,62 @@ pub fn set_dword(key: &str, value: &str, data: u32) -> std::io::Result<()> {
     root.open_subkey_with_flags(sub, KEY_SET_VALUE)?
         .set_value(value, &data)
 }
+
+const UNINSTALL_KEYS: &[&str] = &[
+    r"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+    r"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+];
+
+/// 已安装软件（只列有显示名、非系统组件、可卸载的条目）。
+pub fn installed_programs(lookup: &dyn Fn(&str) -> Option<String>) -> Vec<Finding> {
+    let mut out = vec![];
+    for root in UNINSTALL_KEYS {
+        let Some(k) = open(root) else { continue };
+        for sub in k.enum_keys().flatten() {
+            let Ok(e) = k.open_subkey_with_flags(&sub, KEY_READ) else {
+                continue;
+            };
+            let get = |n: &str| {
+                e.get_value::<String, _>(n)
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            };
+            let Some(name) = get("DisplayName") else {
+                continue;
+            };
+            if e.get_value::<u32, _>("SystemComponent").unwrap_or(0) == 1
+                || get("UninstallString").is_none()
+            {
+                continue;
+            }
+            let mut f = Finding::new(
+                ItemKind::InstalledProgram,
+                format!(r"{root}\{sub}"),
+                name.clone(),
+            );
+            f.product = Some(name);
+            if let Some(icon) = get("DisplayIcon") {
+                f.target = target_of(icon.split(',').next().unwrap_or(&icon), lookup);
+            }
+            for (field, key) in [
+                ("Publisher", "publisher"),
+                ("DisplayVersion", "version"),
+                ("InstallLocation", "install_location"),
+            ] {
+                if let Some(v) = get(field) {
+                    f.extra.insert(key.into(), v);
+                }
+            }
+            out.push(f);
+        }
+    }
+    out
+}
+
+/// 读取卸载命令：只从 Uninstall 键读取，优先 UninstallString（带界面，让用户看到并确认卸载）。
+pub fn uninstall_command(key: &str) -> std::io::Result<String> {
+    let k = open(key)
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "卸载信息不存在"))?;
+    k.get_value::<String, _>("UninstallString")
+}

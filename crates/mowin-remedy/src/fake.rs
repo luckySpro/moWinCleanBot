@@ -20,6 +20,7 @@ pub struct FakeOps {
     pub browsers_running: HashSet<String>,
     pub restore_point_fails: bool,
     pub restore_points: Vec<String>,
+    pub uninstalled: Vec<String>,
 }
 
 fn k(key: &str, value: &str) -> (String, String) {
@@ -139,6 +140,10 @@ impl SystemOps for FakeOps {
             .ok_or_else(|| "服务不存在".into())
     }
     fn service_stop(&mut self, _name: &str) -> OpResult<()> {
+        Ok(())
+    }
+    fn run_uninstaller(&mut self, key: &str) -> OpResult<()> {
+        self.uninstalled.push(key.into());
         Ok(())
     }
     fn read_file(&self, path: &str) -> OpResult<Vec<u8>> {

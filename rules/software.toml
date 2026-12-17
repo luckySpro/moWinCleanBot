@@ -1,0 +1,106 @@
+# 捆绑推广 / 与清理冲突的软件：只给卸载建议，调用软件自己的官方卸载程序，默认不勾选。
+# tags 含 conflict 的会在界面顶部专门提示（它们会拦截或还原修复）。
+
+[[rule]]
+id = "R-SW-0001"
+name = "360安全卫士"
+reason_zh = "常驻弹窗和捆绑推广，且会拦截或还原墨小净的修复。建议用它自带的卸载程序卸掉后再优化"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["conflict", "uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^360安全卫士"
+
+[[rule]]
+id = "R-SW-0002"
+name = "360杀毒"
+reason_zh = "会拦截或还原清理修复，与系统自带的 Microsoft Defender 功能重复"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["conflict", "uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^360杀毒"
+
+[[rule]]
+id = "R-SW-0003"
+name = "金山毒霸"
+reason_zh = "常驻弹窗推广，且会拦截或还原清理修复"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["conflict", "uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^金山毒霸"
+
+[[rule]]
+id = "R-SW-0004"
+name = "2345 系列软件"
+reason_zh = "常见捆绑安装和主页锁定，弹窗推广较多"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^2345"
+
+[[rule]]
+id = "R-SW-0005"
+name = "鲁大师"
+reason_zh = "常驻弹窗推广，开机自启"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^鲁大师"
+
+[[rule]]
+id = "R-SW-0006"
+name = "驱动精灵"
+reason_zh = "捆绑安装其他软件，弹窗推广较多"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^驱动精灵"
+
+[[rule]]
+id = "R-SW-0007"
+name = "快压"
+reason_zh = "捆绑安装其他软件，弹窗推广较多"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^快压"
+
+[[rule]]
+id = "R-SW-0008"
+name = "小鸟壁纸"
+reason_zh = "常驻弹窗推广，开机自启"
+verdict = "pup"
+confidence = 0.9
+steps = [{ step = "uninstall" }]
+checked = false
+tags = ["uninstall"]
+[rule.match]
+kinds = ["installed_program"]
+name_regex = "^小鸟壁纸"

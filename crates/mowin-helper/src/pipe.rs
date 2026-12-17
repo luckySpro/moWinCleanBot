@@ -1,12 +1,12 @@
 //! Windows：命名管道服务端、调用方校验、父进程监视、平台实现。
 
+use crate::{Config, Flow, Handler, Platform};
 use anyhow::{bail, Context, Result};
 use mowin_core::boost::ProcFacts;
 use mowin_core::model::Finding;
 use mowin_core::normalize::PathEnv;
 use mowin_core::rulepack::{verifying_key_from_b64, SignedRulePack};
 use mowin_core::Engine;
-use mowin_helper::{Config, Flow, Handler, Platform};
 use mowin_proto::ipc::{read_frame, write_frame, Event, Request};
 use mowin_remedy::journal::Session;
 use mowin_remedy::win::WinOps;

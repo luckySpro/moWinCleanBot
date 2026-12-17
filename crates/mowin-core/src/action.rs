@@ -74,6 +74,15 @@ pub enum Action {
         key: String,
         value: String,
     },
+    /// 把服务启动方式改为「手动」（需要时仍可由系统拉起）。
+    SetServiceManual {
+        name: String,
+    },
+    /// 运行软件自己登记的卸载程序。`key` 是卸载信息注册表键，卸载命令由助手从注册表读取，不接受外部命令。
+    RunUninstaller {
+        key: String,
+        display_name: String,
+    },
     ResetProxy,
     RestoreHostsEntry {
         line: String,
@@ -100,6 +109,7 @@ impl Action {
         matches!(
             self,
             Action::KillProcess { .. }
+                | Action::RunUninstaller { .. }
                 | Action::DeleteRegValue { .. }
                 | Action::DeleteTask { .. }
                 | Action::DeleteService { .. }
@@ -149,6 +159,10 @@ impl Action {
                 ..
             } => format!("移除 {browser} 扩展 {extension_id}"),
             Action::RemoveBrowserPolicy { key, value } => format!("移除浏览器策略 {key}\\{value}"),
+            Action::SetServiceManual { name } => format!("把服务 {name} 改为手动启动"),
+            Action::RunUninstaller { display_name, .. } => {
+                format!("打开 {display_name} 的官方卸载程序")
+            }
             Action::ResetProxy => "重置系统代理".into(),
             Action::RestoreHostsEntry { line } => format!("移除 hosts 条目 {line}"),
             Action::RemoveWmiSubscription { consumer } => format!("移除 WMI 订阅 {consumer}"),

@@ -2349,11 +2349,12 @@ dependencies = [
 
 [[package]]
 name = "mocleanbot"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "minisign-verify 0.2.5",
  "mowin-core",
+ "mowin-helper",
  "mowin-proto",
  "reqwest 0.12.28",
  "semver",
@@ -2369,7 +2370,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2382,7 +2383,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-helper"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "ed25519-dalek",
@@ -2399,7 +2400,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-proto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2416,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-remedy"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "mowin-core",
  "mowin-win",
@@ -2431,7 +2432,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-rulepack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2483,7 +2484,7 @@ dependencies = [
 
 [[package]]
 name = "mowin-win"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hex",
  "mowin-core",

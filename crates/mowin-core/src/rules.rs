@@ -24,6 +24,12 @@ pub struct Rule {
     pub matcher: Match,
     #[serde(default)]
     pub steps: Vec<Step>,
+    /// 覆盖默认勾选（默认只有恶意项勾选）。用于「推荐」级的优化项。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked: Option<bool>,
+    /// 标签：`conflict`（会拦截/还原修复的软件，界面顶部专门提示）、`recommended` / `optional`（优化档位）等。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 fn one() -> f32 {
@@ -67,6 +73,10 @@ pub enum Step {
     },
     FixShortcut,
     RestoreDefault,
+    /// 服务改为手动启动。
+    SetManual,
+    /// 运行已安装软件的官方卸载程序。
+    Uninstall,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -253,6 +263,13 @@ pub fn resolve(step: Step, f: &Finding) -> Result<Action, RuleError> {
         (Step::Disable, K::ScheduledTask) => Action::DisableTask {
             path: f.location.clone(),
         },
+        (Step::SetManual, K::Service) => Action::SetServiceManual {
+            name: field(f, step, "service_name")?.into(),
+        },
+        (Step::Uninstall, K::InstalledProgram) => Action::RunUninstaller {
+            key: f.location.clone(),
+            display_name: f.name.clone(),
+        },
         (Step::Disable, K::Service) => Action::DisableService {
             name: field(f, step, "service_name")?.into(),
         },
@@ -310,6 +327,8 @@ mod tests {
                 ..Default::default()
             },
             steps: vec![Step::Disable, Step::QuarantineTarget],
+            checked: None,
+            tags: vec![],
         }
     }
 

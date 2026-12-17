@@ -22,6 +22,8 @@ pub enum ItemKind {
     Hosts,
     WmiSubscription,
     RootCert,
+    /// 已安装的软件（卸载信息注册表项）。
+    InstalledProgram,
 }
 
 impl ItemKind {
@@ -46,6 +48,7 @@ impl ItemKind {
             ItemKind::Proxy | ItemKind::Hosts => "网络",
             ItemKind::WmiSubscription => "WMI 订阅",
             ItemKind::RootCert => "根证书",
+            ItemKind::InstalledProgram => "已安装软件",
         }
     }
 }
@@ -131,6 +134,8 @@ impl Finding {
 pub enum Verdict {
     /// 正常。
     Benign,
+    /// 正常但可以优化（如家用用不到的系统服务）。是否默认勾选由规则决定。
+    Tweak,
     /// 本地无法判定，需要向云端求助。
     Unknown,
     /// 可疑：默认不勾选，用户自己决定。
@@ -150,6 +155,7 @@ impl Verdict {
     pub fn label_zh(self) -> &'static str {
         match self {
             Verdict::Benign => "正常",
+            Verdict::Tweak => "可优化",
             Verdict::Unknown => "待云端分析",
             Verdict::Suspicious => "可疑",
             Verdict::Pup => "推广软件",

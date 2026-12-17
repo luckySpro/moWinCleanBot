@@ -99,6 +99,19 @@ impl SystemOps for WinOps {
     fn service_stop(&mut self, name: &str) -> OpResult<()> {
         services::stop(name).map_err(e)
     }
+    fn run_uninstaller(&mut self, key: &str) -> OpResult<()> {
+        let cmd = registry::uninstall_command(key).map_err(e)?;
+        let (exe, args) = mowin_win::cmdline::split_command(&cmd).ok_or("卸载命令格式无法识别")?;
+        if !Path::new(&exe).is_file() && !exe.eq_ignore_ascii_case("msiexec.exe") {
+            return Err(format!("卸载程序不存在：{exe}"));
+        }
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new(&exe)
+            .raw_arg(args)
+            .spawn()
+            .map(|_| ())
+            .map_err(e)
+    }
     fn read_file(&self, path: &str) -> OpResult<Vec<u8>> {
         std::fs::read(path).map_err(e)
     }

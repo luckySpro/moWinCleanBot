@@ -1,6 +1,6 @@
 // 界面与后端之间的 DTO。Rust 端（src-tauri/src/dto.rs）把助手协议转换成这些结构，界面不直接依赖核心类型。
 
-export type Verdict = 'benign' | 'unknown' | 'suspicious' | 'pup' | 'malicious'
+export type Verdict = 'benign' | 'tweak' | 'unknown' | 'suspicious' | 'pup' | 'malicious'
 export type Decision = 'suspend' | 'ask' | 'keep'
 
 export interface BoostItem {
@@ -18,7 +18,7 @@ export interface PlanAction { kind: string; text: string; destructive: boolean }
 
 export interface PlanItem {
   id: string
-  category: 'process' | 'startup' | 'task' | 'service' | 'browser' | 'system' | 'other'
+  category: 'process' | 'startup' | 'task' | 'service' | 'browser' | 'system' | 'software' | 'optimize' | 'other'
   name: string
   location: string
   target?: string
@@ -31,6 +31,8 @@ export interface PlanItem {
   blocked: string[]
   checked: boolean
   protected: boolean
+  /** conflict：会拦截/还原修复的软件；recommended / optional：优化档位 */
+  tags: string[]
 }
 
 export interface ScanProgress { stage: string; found: number; percent: number }
@@ -59,3 +61,6 @@ export interface RunState {
   detail: string
   percent: number
 }
+
+/** 系统负载快照，用于提速前后对比。 */
+export interface SysStats { cpu: number; mem: number; memUsedGb: number; procs: number }

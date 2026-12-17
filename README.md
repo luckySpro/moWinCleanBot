@@ -9,19 +9,19 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 
 ## 截图（真实界面 · 演示数据 · 默认深色）
 
-| 急救提速：只挂起后台流氓进程 | 修复方案：只默认勾选确认恶意的项 |
+| 打开即提速：自动挂起后台流氓进程，前后对比 | 体检结果：按类别聚合，每类一个开关 |
 | --- | --- |
-| ![急救](docs/screenshots/app-boost-dark.png) | ![方案](docs/screenshots/app-plan-dark.png) |
+| ![提速](docs/screenshots/app-boost-dark.png) | ![结果](docs/screenshots/app-results-dark.png) |
 
-| 完成，可一键撤销 | 执行时悬浮窗（胶囊 / 球） |
+| 分类详情：整类操作 + 逐项微调 | 处理完成，可一键撤销 |
 | --- | --- |
-| ![完成](docs/screenshots/app-done-dark.png) | ![胶囊](docs/screenshots/app-float-capsule-dark.png) ![球](docs/screenshots/app-float-orb-dark.png) |
+| ![详情](docs/screenshots/app-drawer-dark.png) | ![完成](docs/screenshots/app-done-dark.png) |
 
-| 设置（信任列表在界面里管理） | 强制升级（不可关闭） |
+| 执行时悬浮窗（胶囊 / 球） | 强制升级（不可关闭） |
 | --- | --- |
-| ![设置](docs/screenshots/app-settings-dark.png) | ![强制升级](docs/screenshots/app-update-required-dark.png) |
+| ![胶囊](docs/screenshots/app-float-capsule-dark.png) ![球](docs/screenshots/app-float-orb-dark.png) | ![强制升级](docs/screenshots/app-update-required-dark.png) |
 
-更多：[浅色方案](docs/screenshots/app-plan-light.png) · [浅色急救](docs/screenshots/app-boost-light.png) · [历史](docs/screenshots/app-history-dark.png) · [窄屏](docs/screenshots/app-narrow-dark.png) · [欢迎页](docs/screenshots/app-welcome-dark.png) · [形象五种状态](docs/screenshots/mascot-dark.png) · [效果图](docs/screenshots/main-dark.png)
+更多：[浅色结果](docs/screenshots/app-results-light.png) · [浅色提速](docs/screenshots/app-boost-light.png) · [设置](docs/screenshots/app-settings-dark.png) · [历史](docs/screenshots/app-history-dark.png) · [窄屏](docs/screenshots/app-narrow-dark.png) · [关闭自动提速时的首屏](docs/screenshots/app-start-dark.png) · [界面 v2 效果图](docs/design/v2.html)
 
 ## 结构
 
@@ -31,7 +31,7 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 | `crates/mowin-proto` | 云端求助协议、助手管道协议、界面 DTO、强制升级策略验签 |
 | `crates/mowin-win` | Windows 扫描与系统操作（进程挂起、注册表、服务、计划任务、浏览器、签名） |
 | `crates/mowin-remedy` | 修复执行器：备份、隔离区、撤销日志、还原点 |
-| `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求 |
+| `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求；发行时合并进主程序，同一个 exe 带 `--pipe` 参数以管理员身份运行 |
 | `crates/mowin-rulepack` | 规则包签名工具 |
 | `app/` | Tauri 2 + Vue 3 界面（普通权限），主窗口 + 悬浮窗 |
 | `server/` | 服务端单文件（Axum + SQLite）：云端判定、规则与特征管理、用户/设备/额度、支付，内嵌 Vue 管理后台，见 [server/README.md](server/README.md) |
@@ -43,8 +43,7 @@ cargo test                       # 核心 crate（任意平台）
 cd app && npm ci && npm run dev  # 浏览器里看演示数据界面
 npm run build && npm run screenshots   # 重新生成 docs/screenshots
 # Windows：
-cargo build --release -p mowin-helper
-cd app && npx tauri build --config src-tauri/tauri.bundle.conf.json
+cd app && npx tauri build --no-bundle   # 产物 target/release/mocleanbot.exe，单文件免安装
 ```
 
 强制升级：发行时需要用 `npx tauri signer generate` 生成升级签名密钥，公钥填进 `app/src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，私钥放 CI secret `TAURI_SIGNING_PRIVATE_KEY`。未配置时安装包照常生成，但不带升级能力。

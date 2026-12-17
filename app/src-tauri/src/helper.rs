@@ -231,15 +231,8 @@ fn launch(pipe: &str, token: &str, app_version: &str) -> R<File> {
     use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let dir = exe.parent().ok_or("找不到程序目录")?;
-    let helper = [
-        dir.join("mowin-helper.exe"),
-        dir.join("resources").join("mowin-helper.exe"),
-    ]
-    .into_iter()
-    .find(|p| p.is_file())
-    .ok_or("找不到 mowin-helper.exe，请重新安装")?;
+    // 单文件：提权助手就是本程序自身（带 --pipe 参数启动）
+    let helper = std::env::current_exe().map_err(|e| e.to_string())?;
     let w = |s: &std::ffi::OsStr| s.encode_wide().chain(Some(0)).collect::<Vec<u16>>();
     let file = w(helper.as_os_str());
     let params = w(std::ffi::OsStr::new(&format!(

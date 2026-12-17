@@ -41,23 +41,31 @@ const HOSTS: &[&str] = &[
     "cmd.exe",
 ];
 
+/// 把命令行拆成「可执行文件」和「参数」两部分（不展开环境变量）。
+pub fn split_command(cmd: &str) -> Option<(String, String)> {
+    let cmd = cmd.trim();
+    if let Some(rest) = cmd.strip_prefix('"') {
+        let end = rest.find('"')?;
+        return Some((rest[..end].to_string(), rest[end + 1..].trim().to_string()));
+    }
+    if cmd.is_empty() {
+        return None;
+    }
+    let lower = cmd.to_ascii_lowercase();
+    // 无引号且含空格的路径：取到第一个可执行扩展名为止
+    let cut = [".exe", ".com", ".bat", ".cmd", ".dll", ".scr"]
+        .iter()
+        .filter_map(|ext| lower.find(ext).map(|i| i + ext.len()))
+        .min()
+        .unwrap_or_else(|| cmd.find(' ').unwrap_or(cmd.len()));
+    Some((cmd[..cut].to_string(), cmd[cut..].trim().to_string()))
+}
+
 /// 提取命令行中的可执行文件；如果是 rundll32/wscript 等宿主程序，返回它加载的脚本或 DLL。
 pub fn target_of(cmd: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let cmd = expand_env(cmd.trim(), lookup);
     let cmd = cmd.strip_prefix(r"\??\").unwrap_or(&cmd).to_string();
-    let (exe, args) = if let Some(rest) = cmd.strip_prefix('"') {
-        let end = rest.find('"')?;
-        (rest[..end].to_string(), rest[end + 1..].trim().to_string())
-    } else {
-        let lower = cmd.to_ascii_lowercase();
-        // 无引号且含空格的路径：取到第一个可执行扩展名为止
-        let cut = [".exe", ".com", ".bat", ".cmd", ".dll", ".scr"]
-            .iter()
-            .filter_map(|ext| lower.find(ext).map(|i| i + ext.len()))
-            .min()
-            .unwrap_or_else(|| cmd.find(' ').unwrap_or(cmd.len()));
-        (cmd[..cut].to_string(), cmd[cut..].trim().to_string())
-    };
+    let (exe, args) = split_command(&cmd)?;
     let exe_name = exe.rsplit('\\').next().unwrap_or(&exe).to_ascii_lowercase();
     if HOSTS.contains(&exe_name.as_str()) && !args.is_empty() {
         // rundll32 "C:\x\a.dll",Entry  /  wscript "C:\x\a.vbs"  /  regsvr32 /s C:\x\a.dll
@@ -79,6 +87,24 @@ pub fn target_of(cmd: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Option<S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_uninstall_commands() {
+        use super::split_command as sc;
+        assert_eq!(
+            sc(r#""C:\Program Files\360\uninst.exe" /S"#).unwrap(),
+            (r"C:\Program Files\360\uninst.exe".into(), "/S".into())
+        );
+        assert_eq!(
+            sc("MsiExec.exe /X{1234}").unwrap(),
+            ("MsiExec.exe".into(), "/X{1234}".into())
+        );
+        assert_eq!(
+            sc(r"C:\Program Files\A B\un.exe --x").unwrap(),
+            (r"C:\Program Files\A B\un.exe".into(), "--x".into())
+        );
+        assert!(sc("  ").is_none());
+    }
+
     use super::*;
 
     fn env(name: &str) -> Option<String> {
