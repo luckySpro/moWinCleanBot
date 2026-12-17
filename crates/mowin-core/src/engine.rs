@@ -59,6 +59,10 @@ impl Engine {
         })
     }
 
+    pub fn whitelist(&self) -> &crate::rulepack::Whitelist {
+        &self.pack.whitelist
+    }
+
     pub fn pack_version(&self) -> &str {
         &self.pack_version
     }

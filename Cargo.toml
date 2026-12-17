@@ -34,6 +34,7 @@ anyhow = "1"
 mowin-core = { path = "crates/mowin-core" }
 mowin-win = { path = "crates/mowin-win" }
 mowin-remedy = { path = "crates/mowin-remedy" }
+mowin-proto = { path = "crates/mowin-proto" }
 
 [profile.release]
 lto = true

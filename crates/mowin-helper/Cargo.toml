@@ -1,7 +1,38 @@
 [package]
 name = "mowin-helper"
+description = "墨小净提权助手：以管理员身份执行扫描、挂起与修复，只通过命名管道接受类型化请求"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mowin-helper"
+path = "src/main.rs"
+
 [dependencies]
+mowin-core.workspace = true
+mowin-proto.workspace = true
+mowin-remedy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+anyhow.workspace = true
+mowin-win.workspace = true
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Pipes",
+  "Win32_System_IO",
+  "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+ed25519-dalek.workspace = true
+sha2.workspace = true

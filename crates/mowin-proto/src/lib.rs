@@ -4,6 +4,7 @@
 //! → 拿到服务端签名的 [`SignedResult`] → 客户端用 [`accept`] 验签、二次安全校验 → 用户确认执行 → `feedback`。
 
 pub mod flow;
+pub mod ipc;
 pub mod mock;
 pub mod queue;
 

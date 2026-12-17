@@ -291,6 +291,19 @@ dependencies = [
 [[package]]
 name = "mowin-helper"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ed25519-dalek",
+ "mowin-core",
+ "mowin-proto",
+ "mowin-remedy",
+ "mowin-win",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tracing",
+ "windows",
+]
 
 [[package]]
 name = "mowin-proto"
