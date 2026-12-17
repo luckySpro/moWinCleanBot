@@ -144,7 +144,7 @@ pub fn sign(
 /// 指纹库聚合（ingest）：记录特征与设备数。
 pub async fn ingest(st: &AppState, device_id: &str, items: &[Item]) -> AppResult<()> {
     let t = now();
-    let mut tx = st.db.begin().await?;
+    let mut tx = crate::util::write_tx(&st.db).await?;
     for it in items {
         let ft = &it.features;
         let kind = serde_json::to_value(ft.kind)?
@@ -313,6 +313,8 @@ pub async fn lookup(
 }
 
 /// 写入或更新判定缓存（AI 判完或人工判定）。
+/// 写入判定。已下线（retired）的指纹只有人工判定能改回，AI 和流水线写不回去；
+/// 临时规则只被新的临时规则或人工判定覆盖。
 pub async fn remember(
     st: &AppState,
     fingerprint: &str,
@@ -328,7 +330,8 @@ pub async fn remember(
          ON CONFLICT(fingerprint) DO UPDATE SET verdict = excluded.verdict, confidence = excluded.confidence,
            explain_zh = excluded.explain_zh, plan = excluded.plan, origin = excluded.origin, status = excluded.status,
            updated_at = excluded.updated_at, expires_at = excluded.expires_at, retired_reason = NULL, retired_at = NULL
-         WHERE knowledge.status NOT IN ('provisional') OR excluded.status = 'provisional' OR excluded.origin LIKE 'admin%'",
+         WHERE excluded.origin LIKE 'admin%'
+            OR (knowledge.status NOT IN ('provisional', 'retired') OR excluded.status = 'provisional') AND knowledge.status != 'retired'",
     )
     .bind(fingerprint)
     .bind(verdict_str(j.verdict))

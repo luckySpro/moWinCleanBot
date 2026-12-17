@@ -1,7 +1,7 @@
 //! AI 分析任务：创建、后台执行、证据追问（最多 2 轮）、结果签名与写入知识库。
 
 use crate::ai::{ai_item, AiAnswer, AiError};
-use crate::billing::{self, DeviceRow, Owner};
+use crate::billing::{self, DeviceRow};
 use crate::error::{AppError, AppResult};
 use crate::kb::{self, Judgement};
 use crate::state::AppState;
@@ -42,16 +42,31 @@ pub async fn create(st: &AppState, d: &DeviceRow, items: Vec<Item>) -> AppResult
             fps.push(it.fingerprint.clone());
         }
     }
-    let charged = billing::charge(st, d, &fps, &id).await?;
+    // 先建任务（status = 'new'，执行器不会取），再扣费，最后放进队列：
+    // 扣费失败删掉任务；进程在中间退出时，启动恢复会把 'new' 任务按流水退费并标记失败。
     let t = now();
-    sqlx::query("INSERT INTO jobs(id, device_id, status, items, charged, provider, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO jobs(id, device_id, status, items, charged, provider, created_at, updated_at) VALUES (?, ?, 'new', ?, 0, ?, ?, ?)")
         .bind(&id)
         .bind(&d.id)
         .bind(serde_json::to_string(&items)?)
-        .bind(charged as i64)
         .bind(st.ai.name())
         .bind(t)
         .bind(t)
+        .execute(&st.db)
+        .await?;
+    let charged = match billing::charge(st, d, &fps, &id).await {
+        Ok(n) => n,
+        Err(e) => {
+            sqlx::query("DELETE FROM jobs WHERE id = ? AND status = 'new'")
+                .bind(&id)
+                .execute(&st.db)
+                .await?;
+            return Err(e);
+        }
+    };
+    sqlx::query("UPDATE jobs SET status = 'pending', charged = ? WHERE id = ?")
+        .bind(charged as i64)
+        .bind(&id)
         .execute(&st.db)
         .await?;
     st.job_notify.notify_one();
@@ -132,6 +147,9 @@ pub async fn submit_evidence(
 
 /// 后台执行器：被唤醒或每 5 秒扫一次待处理任务。
 pub async fn runner(st: AppState) {
+    if let Err(e) = recover(&st).await {
+        tracing::error!("恢复中断的任务失败：{}", e.message);
+    }
     loop {
         let _ = tokio::time::timeout(Duration::from_secs(5), st.job_notify.notified()).await;
         let ids: Vec<String> = match sqlx::query_scalar(
@@ -149,9 +167,59 @@ pub async fn runner(st: AppState) {
         for id in ids {
             if let Err(e) = run_one(&st, &id).await {
                 tracing::error!("任务 {id} 执行失败：{}", e.message);
+                if let Err(e) =
+                    fail_and_refund(&st, &id, "云端分析出错，额度已退回，请稍后重试").await
+                {
+                    tracing::error!("任务 {id} 退费失败：{}", e.message);
+                }
             }
         }
     }
+}
+
+/// 启动时恢复：上次进程退出时还在执行的任务放回队列；扣费后没来得及入队的任务退费并标记失败。
+pub async fn recover(st: &AppState) -> AppResult<()> {
+    let n =
+        sqlx::query("UPDATE jobs SET status = 'pending', updated_at = ? WHERE status = 'running'")
+            .bind(now())
+            .execute(&st.db)
+            .await?
+            .rows_affected();
+    if n > 0 {
+        tracing::warn!("{n} 个中断的分析任务已放回队列");
+    }
+    let stale: Vec<String> = sqlx::query_scalar("SELECT id FROM jobs WHERE status = 'new'")
+        .fetch_all(&st.db)
+        .await?;
+    for id in stale {
+        fail_and_refund(st, &id, "服务重启，任务未开始，额度已退回，请重试").await?;
+    }
+    Ok(())
+}
+
+/// 把任务标记为失败并退回本任务的扣费（已完成或已失败的任务不动）。
+pub async fn fail_and_refund(st: &AppState, id: &str, reason: &str) -> AppResult<()> {
+    let row: Option<(String, Option<i64>)> = sqlx::query_as(
+        "SELECT j.device_id, d.user_id FROM jobs j JOIN devices d ON d.id = j.device_id WHERE j.id = ? AND j.status NOT IN ('done', 'failed')",
+    )
+    .bind(id)
+    .fetch_optional(&st.db)
+    .await?;
+    let Some((device_id, user_id)) = row else {
+        return Ok(());
+    };
+    sqlx::query("UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?")
+        .bind(reason)
+        .bind(now())
+        .bind(id)
+        .execute(&st.db)
+        .await?;
+    // 扣费记录里的归属（设备或账号）以扣费时为准：两个都试，只有匹配的那个会有记录
+    billing::refund(st, id, &format!("d:{device_id}"), None).await?;
+    if let Some(u) = user_id {
+        billing::refund(st, id, &format!("u:{u}"), None).await?;
+    }
+    Ok(())
 }
 
 /// 相似指纹的历史：同签名者或同产品的已有判定。
@@ -200,7 +268,7 @@ async fn run_one(st: &AppState, id: &str) -> AppResult<()> {
     let evidence: Evidence = serde_json::from_str(&j.evidence)?;
     let can_ask = (j.round as u8) < MAX_EVIDENCE_ROUNDS;
     let rules = st.rules();
-    let device: DeviceRow = sqlx::query_as("SELECT id, user_id, bucket, trial_left, credits, sub_until, banned FROM devices WHERE id = ?")
+    let device: DeviceRow = sqlx::query_as(&format!("{} WHERE d.id = ?", billing::DEVICE_SELECT))
         .bind(&j.device_id)
         .fetch_one(&st.db)
         .await?;
@@ -209,6 +277,25 @@ async fn run_one(st: &AppState, id: &str) -> AppResult<()> {
     for it in &items {
         if let Some(hit) = kb::find(st, it, gray).await? {
             known.insert(it.item_id.clone(), hit);
+        }
+    }
+    // 排队期间别的设备已分析出结果的指纹：直接用知识库结果，并退回本任务为它扣的费
+    if !known.is_empty() && j.round == 0 {
+        let hit: Vec<String> = items
+            .iter()
+            .filter(|i| known.contains_key(&i.item_id))
+            .map(|i| i.fingerprint.clone())
+            .collect();
+        let mut n = billing::refund(st, id, &format!("d:{}", device.id), Some(&hit)).await?;
+        if let Some(u) = device.user_id {
+            n += billing::refund(st, id, &format!("u:{u}"), Some(&hit)).await?;
+        }
+        if n > 0 {
+            sqlx::query("UPDATE jobs SET charged = MAX(0, charged - ?) WHERE id = ?")
+                .bind(n as i64)
+                .bind(id)
+                .execute(&st.db)
+                .await?;
         }
     }
     let mut ai_items = vec![];
@@ -240,17 +327,12 @@ async fn run_one(st: &AppState, id: &str) -> AppResult<()> {
         Err(AiError::NotConfigured) => vec![],
         Err(e) => {
             tracing::warn!("任务 {id} AI 失败：{e}");
-            sqlx::query(
-                "UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?",
+            fail_and_refund(
+                st,
+                id,
+                &format!("云端分析暂时不可用（{e}），额度已退回，请稍后重试"),
             )
-            .bind(format!("云端分析暂时不可用（{e}），额度已退回，请稍后重试"))
-            .bind(now())
-            .bind(id)
-            .execute(&st.db)
             .await?;
-            let d = device;
-            let fps: Vec<String> = items.iter().map(|i| i.fingerprint.clone()).collect();
-            billing::refund(st, id, &Owner::of(&d).key(), &fps).await?;
             return Ok(());
         }
     };
@@ -279,13 +361,29 @@ async fn run_one(st: &AppState, id: &str) -> AppResult<()> {
     let t = now();
     let tun = st.tun();
     let device_id = j.device_id.clone();
+    let mut retired = std::collections::HashSet::new();
+    for it in &items {
+        let r: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM knowledge WHERE fingerprint = ? AND status = 'retired'",
+        )
+        .bind(&it.fingerprint)
+        .fetch_optional(&st.db)
+        .await?;
+        if r.is_some() {
+            retired.insert(it.fingerprint.clone());
+        }
+    }
     let mut results: Vec<SignedResult> = vec![];
     for it in &items {
         if let Some((kj, exp)) = known.get(&it.item_id) {
             results.push(kb::sign(st, it, &device_id, kj, *exp));
             continue;
         }
-        let a = answers.iter().find(|a| a.item_id == it.item_id);
+        // 已因撤销率过高下线的指纹：不再采用 AI 的结论，按无法判定处理（只建议禁用）
+        let a = answers
+            .iter()
+            .find(|a| a.item_id == it.item_id)
+            .filter(|_| !retired.contains(&it.fingerprint));
         let j = match a {
             Some(a) if a.verdict != Verdict::Unknown => Judgement {
                 verdict: a.verdict,

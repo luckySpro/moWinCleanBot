@@ -38,7 +38,7 @@ export const STEP: Record<string, string> = {
 export const REC: Record<string, string> = { uninstall: '建议卸载', disable: '建议关闭', keep: '保留', info: '仅提示' }
 export const ORDER: Record<string, string> = { pending: '待支付', paid: '已支付', expired: '已过期', refunded: '已退款' }
 export const CHANNEL: Record<string, string> = { wechat: '微信支付', alipay: '支付宝', stripe: 'Stripe' }
-export const JOB: Record<string, string> = { pending: '排队中', running: '分析中', need_evidence: '等待补充证据', done: '已完成', failed: '失败' }
+export const JOB: Record<string, string> = { new: '扣费中', pending: '排队中', running: '分析中', need_evidence: '等待补充证据', done: '已完成', failed: '失败' }
 
 export const toast = reactive<{ text: string; kind: 'ok' | 'err'; n: number }>({ text: '', kind: 'ok', n: 0 })
 export function say(text: string, kind: 'ok' | 'err' = 'ok') {

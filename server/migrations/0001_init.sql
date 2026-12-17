@@ -83,6 +83,7 @@ CREATE TABLE charges (
     owner TEXT NOT NULL,                     -- u:<id> 或 d:<id>
     fingerprint TEXT NOT NULL,
     charged_at INTEGER NOT NULL,
+    job TEXT NOT NULL DEFAULT '',            -- 扣这次费的任务，退费只退本任务的
     PRIMARY KEY (owner, fingerprint)
 );
 
@@ -123,6 +124,8 @@ CREATE TABLE orders (
     device_id TEXT NOT NULL,
     user_id INTEGER,
     plan_id TEXT NOT NULL,
+    plan_kind TEXT NOT NULL,                 -- 下单时的方案快照：credits | subscription
+    plan_qty INTEGER NOT NULL,               -- 点数或天数
     channel TEXT NOT NULL,                   -- wechat | alipay | stripe
     amount INTEGER NOT NULL,                 -- 分（人民币）或美分
     currency TEXT NOT NULL,
@@ -180,7 +183,7 @@ CREATE TABLE knowledge (
 CREATE TABLE jobs (
     id TEXT PRIMARY KEY,
     device_id TEXT NOT NULL,
-    status TEXT NOT NULL,                    -- pending | need_evidence | done | failed
+    status TEXT NOT NULL,                    -- new（扣费中）| pending | running | need_evidence | done | failed
     progress INTEGER NOT NULL DEFAULT 0,
     round INTEGER NOT NULL DEFAULT 0,
     items TEXT NOT NULL,                     -- Item JSON 数组

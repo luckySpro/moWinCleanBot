@@ -141,6 +141,7 @@ async fn full_flow() {
         b.feedback(&fb(&rb.device_id, Outcome::Undone)).unwrap();
         let n = b.notices().unwrap();
         assert!(n.retired.iter().any(|r| r.fingerprint.as_deref() == Some(item.fingerprint.as_str())));
+        assert!(n.retired.iter().any(|r| r.source == "cache:x"), "反馈过的来源要出现在下线通知里");
         let lb = b.lookup(&ItemsRequest { client: client(&b, &rb.device_id), items: vec![item_b.clone()] }).unwrap();
         assert_eq!(lb.misses.len(), 1, "下线后不再命中");
 

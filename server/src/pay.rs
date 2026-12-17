@@ -166,11 +166,13 @@ pub async fn create_order(
         }
         _ => return Err(AppError::bad_request("未知的支付渠道")),
     };
-    sqlx::query("INSERT INTO orders(id, device_id, user_id, plan_id, channel, amount, currency, status, pay_url, channel_trade_no, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO orders(id, device_id, user_id, plan_id, plan_kind, plan_qty, channel, amount, currency, status, pay_url, channel_trade_no, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)")
         .bind(&id)
         .bind(&d.id)
         .bind(d.user_id)
         .bind(&plan.id)
+        .bind(&plan.kind)
+        .bind(plan.amount)
         .bind(&o.channel)
         .bind(amount)
         .bind(currency)
@@ -218,13 +220,15 @@ pub async fn fulfill(
     paid_amount: i64,
     trade_no: &str,
 ) -> AppResult<bool> {
-    let mut tx = st.db.begin().await?;
-    let row: Option<(String, String, i64, String)> =
-        sqlx::query_as("SELECT device_id, plan_id, amount, status FROM orders WHERE id = ?")
-            .bind(order_id)
-            .fetch_optional(&mut *tx)
-            .await?;
-    let Some((device_id, plan_id, amount, status)) = row else {
+    let mut tx = crate::util::write_tx(&st.db).await?;
+    // 发放内容与归属都以下单时的快照为准：下单后改价格方案、绑定/解绑账号都不影响这笔订单
+    let row: Option<(String, Option<i64>, String, i64, i64, String)> = sqlx::query_as(
+        "SELECT device_id, user_id, plan_kind, plan_qty, amount, status FROM orders WHERE id = ?",
+    )
+    .bind(order_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some((device_id, user_id, kind, qty, amount, status)) = row else {
         return Err(AppError::not_found("订单不存在"));
     };
     if status == "paid" {
@@ -244,16 +248,7 @@ pub async fn fulfill(
     if n == 0 {
         return Ok(false);
     }
-    let (kind, qty): (String, i64) =
-        sqlx::query_as("SELECT kind, amount FROM price_plans WHERE id = ?")
-            .bind(&plan_id)
-            .fetch_one(&mut *tx)
-            .await?;
-    let user: Option<i64> = sqlx::query_scalar("SELECT user_id FROM devices WHERE id = ?")
-        .bind(&device_id)
-        .fetch_one(&mut *tx)
-        .await?;
-    let owner = match user {
+    let owner = match user_id {
         Some(u) => Owner::User(u),
         None => Owner::Device(device_id),
     };

@@ -146,7 +146,8 @@ pub struct Notices {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RetiredSource {
-    /// 与 [`crate::FeedbackEntry::source`] 相同的来源标识，如 `rule:R-ST-0001`、`cache:sha256:…`。
+    /// 与 [`crate::FeedbackEntry::source`] 相同的来源标识，如 `rule:R-ST-0001`、`cache:C-…`。
+    /// 知识库判定按指纹下线：同一指纹的每个非规则来源各列一条，`fingerprint` 有值。
     pub source: String,
     pub fingerprint: Option<String>,
     pub reason_zh: String,

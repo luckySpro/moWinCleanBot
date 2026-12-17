@@ -18,6 +18,10 @@ pub struct DeviceRow {
     pub banned: i64,
 }
 
+/// 读取设备的统一查询：绑定的账号被停用时视同未绑定，只能用设备自己的额度。
+pub const DEVICE_SELECT: &str = "SELECT d.id, CASE WHEN u.disabled = 0 THEN d.user_id END AS user_id, d.bucket, d.trial_left, d.credits, d.sub_until, d.banned
+     FROM devices d LEFT JOIN users u ON u.id = d.user_id";
+
 /// 计费主体：绑定了账号的设备用账号的点数和订阅，免费体验始终按设备。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Owner {
@@ -58,12 +62,10 @@ async fn wallet(tx: &mut Transaction<'_, Sqlite>, o: &Owner) -> AppResult<(i64, 
 }
 
 pub async fn quota(st: &AppState, device_id: &str) -> AppResult<QuotaStatus> {
-    let d: DeviceRow = sqlx::query_as(
-        "SELECT id, user_id, bucket, trial_left, credits, sub_until, banned FROM devices WHERE id = ?",
-    )
-    .bind(device_id)
-    .fetch_one(&st.db)
-    .await?;
+    let d: DeviceRow = sqlx::query_as(&format!("{DEVICE_SELECT} WHERE d.id = ?"))
+        .bind(device_id)
+        .fetch_one(&st.db)
+        .await?;
     let o = Owner::of(&d);
     let mut tx = st.db.begin().await?;
     let (credits, sub) = wallet(&mut tx, &o).await?;
@@ -125,7 +127,7 @@ pub async fn charge(
     let mut fps: Vec<&String> = fingerprints.iter().collect();
     fps.sort();
     fps.dedup();
-    let mut tx = st.db.begin().await?;
+    let mut tx = crate::util::write_tx(&st.db).await?;
     let mut need = vec![];
     for fp in fps {
         let last: Option<i64> = sqlx::query_scalar(
@@ -217,10 +219,11 @@ pub async fn charge(
         }
     }
     for fp in &need {
-        sqlx::query("INSERT INTO charges(owner, fingerprint, charged_at) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET charged_at = excluded.charged_at")
+        sqlx::query("INSERT INTO charges(owner, fingerprint, charged_at, job) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET charged_at = excluded.charged_at, job = excluded.job")
             .bind(o.key())
             .bind(fp)
             .bind(t)
+            .bind(job)
             .execute(&mut *tx)
             .await?;
     }
@@ -228,59 +231,111 @@ pub async fn charge(
     Ok(n as u32)
 }
 
-/// AI 失败时退还：按任务的扣费流水原样加回，并清除复查免费记录。
+/// 退费：只退本任务实际扣过费的指纹（`only` 为 None 时退本任务全部，否则只退其中这些指纹），
+/// 按次数退回：先退点数、再退试用次数；订阅扣的是当日公平使用次数，同样减回。
 pub async fn refund(
     st: &AppState,
     job: &str,
     owner_key: &str,
-    fingerprints: &[String],
-) -> AppResult<()> {
-    let mut tx = st.db.begin().await?;
-    let rows: Vec<(Option<String>, Option<i64>, String, i64)> = sqlx::query_as(
-        "SELECT device_id, user_id, kind, delta FROM ledger WHERE ref = ? AND reason = 'analyze'",
+    only: Option<&[String]>,
+) -> AppResult<u32> {
+    let mut tx = crate::util::write_tx(&st.db).await?;
+    let mut fps: Vec<String> =
+        sqlx::query_scalar("SELECT fingerprint FROM charges WHERE owner = ? AND job = ?")
+            .bind(owner_key)
+            .bind(job)
+            .fetch_all(&mut *tx)
+            .await?;
+    if let Some(only) = only {
+        fps.retain(|f| only.contains(f));
+    }
+    let mut k = fps.len() as i64;
+    if k == 0 {
+        tx.commit().await?;
+        return Ok(0);
+    }
+    for fp in &fps {
+        sqlx::query("DELETE FROM charges WHERE owner = ? AND fingerprint = ? AND job = ?")
+            .bind(owner_key)
+            .bind(fp)
+            .bind(job)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let refunded = k as u32;
+    // 本任务各类扣费的剩余可退数量（扣费流水减去已退流水）
+    let rows: Vec<(Option<String>, Option<i64>, String, i64, i64)> = sqlx::query_as(
+        "SELECT device_id, user_id, kind, SUM(CASE WHEN reason = 'analyze' THEN -delta ELSE 0 END), SUM(CASE WHEN reason = 'refund' THEN delta ELSE 0 END)
+         FROM ledger WHERE ref = ? AND reason IN ('analyze', 'refund') GROUP BY device_id, user_id, kind",
     )
     .bind(job)
     .fetch_all(&mut *tx)
     .await?;
-    for (dev, user, kind, delta) in rows {
-        let back = -delta;
-        match (kind.as_str(), dev.as_deref(), user) {
-            ("trial", Some(d), _) => {
-                sqlx::query("UPDATE devices SET trial_left = trial_left + ? WHERE id = ?")
-                    .bind(back)
-                    .bind(d)
-                    .execute(&mut *tx)
-                    .await?;
-            }
-            ("credits", Some(d), None) => {
-                sqlx::query("UPDATE devices SET credits = credits + ? WHERE id = ?")
-                    .bind(back)
-                    .bind(d)
-                    .execute(&mut *tx)
-                    .await?;
-            }
-            ("credits", None, Some(u)) => {
-                sqlx::query("UPDATE users SET credits = credits + ? WHERE id = ?")
-                    .bind(back)
-                    .bind(u)
-                    .execute(&mut *tx)
-                    .await?;
-            }
-            _ => continue,
+    let order = |k: &str| match k {
+        "credits" => 0,
+        "trial" => 1,
+        _ => 2,
+    };
+    let mut rows = rows;
+    rows.sort_by_key(|r| order(&r.2));
+    for (dev, user, kind, spent, back) in rows {
+        if k == 0 {
+            break;
         }
-        if back != 0 {
-            ledger(&mut tx, dev.as_deref(), user, &kind, back, "refund", job).await?;
+        match kind.as_str() {
+            "subscription" => {
+                let created: i64 = sqlx::query_scalar("SELECT created_at FROM jobs WHERE id = ?")
+                    .bind(job)
+                    .fetch_optional(&mut *tx)
+                    .await?
+                    .unwrap_or_else(now);
+                sqlx::query(
+                    "UPDATE fair_use SET used = MAX(0, used - ?) WHERE owner = ? AND day = ?",
+                )
+                .bind(k)
+                .bind(owner_key)
+                .bind(day(created))
+                .execute(&mut *tx)
+                .await?;
+                k = 0;
+            }
+            "trial" | "credits" => {
+                let n = (spent - back).min(k);
+                if n <= 0 {
+                    continue;
+                }
+                match (kind.as_str(), &dev, user) {
+                    ("trial", Some(d), _) | ("credits", Some(d), None) => {
+                        let col = if kind == "trial" {
+                            "trial_left"
+                        } else {
+                            "credits"
+                        };
+                        sqlx::query(&format!(
+                            "UPDATE devices SET {col} = {col} + ? WHERE id = ?"
+                        ))
+                        .bind(n)
+                        .bind(d)
+                        .execute(&mut *tx)
+                        .await?;
+                    }
+                    ("credits", None, Some(u)) => {
+                        sqlx::query("UPDATE users SET credits = credits + ? WHERE id = ?")
+                            .bind(n)
+                            .bind(u)
+                            .execute(&mut *tx)
+                            .await?;
+                    }
+                    _ => continue,
+                }
+                ledger(&mut tx, dev.as_deref(), user, &kind, n, "refund", job).await?;
+                k -= n;
+            }
+            _ => {}
         }
-    }
-    for fp in fingerprints {
-        sqlx::query("DELETE FROM charges WHERE owner = ? AND fingerprint = ?")
-            .bind(owner_key)
-            .bind(fp)
-            .execute(&mut *tx)
-            .await?;
     }
     tx.commit().await?;
-    Ok(())
+    Ok(refunded)
 }
 
 /// 入账：点数或订阅天数（兑换码、订单、后台发放共用）。
@@ -356,7 +411,7 @@ pub async fn grant(
 pub async fn redeem(st: &AppState, d: &DeviceRow, code: &str) -> AppResult<()> {
     let code = code.trim().to_uppercase();
     let t = now();
-    let mut tx = st.db.begin().await?;
+    let mut tx = crate::util::write_tx(&st.db).await?;
     let row: Option<(String, i64, Option<String>, Option<i64>)> =
         sqlx::query_as("SELECT kind, amount, used_by, expires_at FROM redeem_codes WHERE code = ?")
             .bind(&code)

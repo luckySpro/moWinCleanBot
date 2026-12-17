@@ -852,7 +852,7 @@ async fn rule_transition(
     if !allowed {
         return Err(AppError::conflict(format!("不能从 {from} 变为 {}", tr.to)));
     }
-    if tr.to == "published" && from == "review" {
+    if tr.to == "published" {
         a.require_admin()?;
     }
     let t = now();
@@ -1190,7 +1190,9 @@ async fn device_detail(
         .fetch_optional(&st.db)
         .await?
         .ok_or_else(|| AppError::not_found("设备不存在"))?;
-    let ledger: Vec<LedgerRow> = sqlx::query_as("SELECT id, device_id, user_id, kind, delta, reason, ref, created_at FROM ledger WHERE device_id = ? ORDER BY id DESC LIMIT 100")
+    // 绑定账号后的扣费、订单、发放记在账号上，一起列出
+    let ledger: Vec<LedgerRow> = sqlx::query_as("SELECT id, device_id, user_id, kind, delta, reason, ref, created_at FROM ledger WHERE device_id = ? OR (user_id IS NOT NULL AND user_id = (SELECT user_id FROM devices WHERE id = ?)) ORDER BY id DESC LIMIT 100")
+        .bind(&id)
         .bind(&id)
         .fetch_all(&st.db)
         .await?;
@@ -1263,7 +1265,7 @@ async fn do_grant(st: &AppState, a: &Admin, o: Owner, g: Grant) -> AppResult<Jso
     if g.kind == "subscription" && g.amount < 0 {
         return Err(AppError::bad_request("订阅只能增加天数"));
     }
-    let mut tx = st.db.begin().await?;
+    let mut tx = crate::util::write_tx(&st.db).await?;
     billing::grant(
         &mut tx,
         &o,
@@ -1483,7 +1485,7 @@ async fn codes_create(
     let t = now();
     let exp = n.expires_days.filter(|d| *d > 0).map(|d| t + d * 86_400);
     let mut out = vec![];
-    let mut tx = st.db.begin().await?;
+    let mut tx = crate::util::write_tx(&st.db).await?;
     for _ in 0..n.count {
         let c = new_code();
         sqlx::query("INSERT INTO redeem_codes(code, kind, amount, batch, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)")
@@ -1697,6 +1699,10 @@ async fn settings_put(
         ),
     )
     .await;
+    // 灰度比例变了：重新发布一次，让新进出灰度的设备拿到对应通道的包
+    if old.gray_percent != t.gray_percent {
+        rulepack::publish(&st, &a.username, "灰度比例调整").await?;
+    }
     Ok(Json(json!({"ok": true})))
 }
 

@@ -73,3 +73,11 @@ pub fn rfc3339(t: i64) -> String {
         })
         .unwrap_or_default()
 }
+
+/// 写事务一律 `BEGIN IMMEDIATE`：先拿写锁再读余额等，避免 WAL 下读后写升级失败（SQLITE_BUSY_SNAPSHOT），
+/// 并发时按 busy_timeout 排队而不是报错。
+pub async fn write_tx(
+    db: &sqlx::SqlitePool,
+) -> Result<sqlx::Transaction<'static, sqlx::Sqlite>, sqlx::Error> {
+    db.begin_with("BEGIN IMMEDIATE").await
+}

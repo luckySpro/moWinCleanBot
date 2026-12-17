@@ -252,10 +252,10 @@ async fn main() -> anyhow::Result<()> {
     .iter()
     .enumerate()
     {
-        sqlx::query("INSERT INTO orders(id, device_id, plan_id, channel, amount, currency, status, created_at, paid_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        sqlx::query("INSERT INTO orders(id, device_id, plan_id, plan_kind, plan_qty, channel, amount, currency, status, created_at, paid_at, expires_at)
+             SELECT ?, ?, id, kind, amount, ?, ?, ?, ?, ?, ?, ? FROM price_plans WHERE id = ?")
             .bind(format!("DEMO{:04}", i + 1))
             .bind(&dev)
-            .bind(plan)
             .bind(ch)
             .bind(amt)
             .bind(cur)
@@ -263,6 +263,7 @@ async fn main() -> anyhow::Result<()> {
             .bind(t - 3600 * (i as i64 + 1))
             .bind(if *status == "paid" { Some(t - 3600 * (i as i64 + 1) + 60) } else { None })
             .bind(t - 3600 * (i as i64 + 1) + 1800)
+            .bind(plan)
             .execute(&st.db)
             .await?;
     }

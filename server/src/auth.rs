@@ -26,9 +26,10 @@ impl FromRequestParts<AppState> for Device {
 
     async fn from_request_parts(parts: &mut Parts, st: &AppState) -> Result<Self, AppError> {
         let tok = bearer(parts).ok_or_else(AppError::unauthorized)?;
-        let d: DeviceRow = sqlx::query_as(
-            "SELECT id, user_id, bucket, trial_left, credits, sub_until, banned FROM devices WHERE token_hash = ?",
-        )
+        let d: DeviceRow = sqlx::query_as(&format!(
+            "{} WHERE d.token_hash = ?",
+            crate::billing::DEVICE_SELECT
+        ))
         .bind(sha256_hex(tok.as_bytes()))
         .fetch_optional(&st.db)
         .await?

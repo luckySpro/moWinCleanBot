@@ -174,7 +174,9 @@ pub struct Published {
     pub gray_rules: usize,
 }
 
-/// 发布：稳定包只含已发布规则；灰度包 = 已发布 + 灰度规则，版本号更高。
+/// 发布：稳定包只含已发布规则；灰度包 = 已发布 + 灰度规则。
+/// 同一次发布里稳定包的版本号更高：设备退出灰度（调低灰度比例）时能直接换到稳定包，
+/// 客户端拒绝版本回退，反过来进入灰度的设备在下一次发布时拿到灰度包。
 pub async fn publish(st: &AppState, by: &str, note: &str) -> AppResult<Published> {
     let published = load_rules(&st.db, "published").await?;
     let gray = load_rules(&st.db, "gray").await?;
@@ -184,8 +186,8 @@ pub async fn publish(st: &AppState, by: &str, note: &str) -> AppResult<Published
     let v2 = next_version(&v1, t);
     let mut all = published.clone();
     all.extend(gray.clone());
-    let mut tx = st.db.begin().await?;
-    for (version, channel, rules) in [(&v1, "stable", published.clone()), (&v2, "gray", all)] {
+    let mut tx = crate::util::write_tx(&st.db).await?;
+    for (version, channel, rules) in [(&v1, "gray", all), (&v2, "stable", published.clone())] {
         let pack = RulePack {
             format: FORMAT,
             version: version.clone(),
@@ -213,8 +215,8 @@ pub async fn publish(st: &AppState, by: &str, note: &str) -> AppResult<Published
     }
     tx.commit().await?;
     Ok(Published {
-        stable: v1,
-        gray: v2,
+        stable: v2,
+        gray: v1,
         stable_rules: published.len(),
         gray_rules: published.len() + gray.len(),
     })

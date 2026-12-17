@@ -239,12 +239,32 @@ async fn notices(State(st): State<AppState>, Device(_d): Device) -> AppResult<Js
             retired_at: at.unwrap_or(0) as u64,
         })
         .collect();
-    retired.extend(kn.into_iter().map(|(fp, r, at)| RetiredSource {
-        source: "fingerprint".into(),
-        fingerprint: Some(fp),
-        reason_zh: r.unwrap_or_default(),
-        retired_at: at.unwrap_or(0) as u64,
-    }));
+    // 知识库按指纹下线，覆盖该指纹所有非规则来源：逐条列出客户端反馈过的来源，
+    // 再补上知识库自身的三种来源标识，客户端按 source 精确匹配即可。
+    for (fp, r, at) in kn {
+        let tag = &crate::util::sha256_hex(fp.as_bytes())[..12];
+        let mut sources: Vec<String> = sqlx::query_scalar(
+            "SELECT DISTINCT source FROM feedback WHERE fingerprint = ? AND source NOT LIKE 'rule:%'",
+        )
+        .bind(&fp)
+        .fetch_all(&st.db)
+        .await?;
+        for s in [
+            format!("cache:C-{tag}"),
+            format!("provisional:P-{tag}"),
+            format!("manual:M-{tag}"),
+        ] {
+            if !sources.contains(&s) {
+                sources.push(s);
+            }
+        }
+        retired.extend(sources.into_iter().map(|source| RetiredSource {
+            source,
+            fingerprint: Some(fp.clone()),
+            reason_zh: r.clone().unwrap_or_default(),
+            retired_at: at.unwrap_or(0) as u64,
+        }));
+    }
     Ok(Json(Notices { retired }))
 }
 
@@ -317,17 +337,25 @@ async fn bind(
     if d.user_id.is_some() {
         return Err(AppError::conflict("本设备已绑定其他账号，请先解绑"));
     }
-    // 设备上的点数与订阅并入账号
-    let mut tx = st.db.begin().await?;
+    // 设备上的点数与订阅并入账号：在写事务内重新读取设备，且只在仍未绑定时合并，避免并发扣费或重复绑定
+    let mut tx = crate::util::write_tx(&st.db).await?;
+    let cur: Option<(i64, Option<i64>)> =
+        sqlx::query_as("SELECT credits, sub_until FROM devices WHERE id = ? AND user_id IS NULL")
+            .bind(&d.id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some((credits, sub_until)) = cur else {
+        return Err(AppError::conflict("本设备已绑定其他账号，请先解绑"));
+    };
     let o = Owner::User(uid);
-    if d.credits > 0 {
-        billing::grant(&mut tx, &o, "credits", d.credits, "bind", &d.id).await?;
+    if credits > 0 {
+        billing::grant(&mut tx, &o, "credits", credits, "bind", &d.id).await?;
     }
-    if let Some(s) = d.sub_until.filter(|s| *s > now()) {
+    if let Some(s) = sub_until.filter(|s| *s > now()) {
         let days = (s - now() + 86_399) / 86_400;
         billing::grant(&mut tx, &o, "subscription", days, "bind", &d.id).await?;
     }
-    sqlx::query("UPDATE devices SET user_id = ?, credits = 0, sub_until = NULL WHERE id = ?")
+    sqlx::query("UPDATE devices SET user_id = ?, credits = 0, sub_until = NULL WHERE id = ? AND user_id IS NULL")
         .bind(uid)
         .bind(&d.id)
         .execute(&mut *tx)
