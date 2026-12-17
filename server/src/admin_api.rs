@@ -1685,6 +1685,10 @@ async fn settings_put(
 ) -> AppResult<Json<Value>> {
     a.require_admin()?;
     t.validate().map_err(AppError::bad_request)?;
+    // 灰度比例变了：先重新发布（失败则不保存），让新进出灰度的设备拿到对应通道的包
+    if st.tun().gray_percent != t.gray_percent {
+        rulepack::publish(&st, &a.username, "灰度比例调整").await?;
+    }
     t.save(&st.db).await?;
     let old = std::mem::replace(&mut *st.tunables.write().expect("tunables lock"), t.clone());
     audit(
@@ -1699,10 +1703,6 @@ async fn settings_put(
         ),
     )
     .await;
-    // 灰度比例变了：重新发布一次，让新进出灰度的设备拿到对应通道的包
-    if old.gray_percent != t.gray_percent {
-        rulepack::publish(&st, &a.username, "灰度比例调整").await?;
-    }
     Ok(Json(json!({"ok": true})))
 }
 

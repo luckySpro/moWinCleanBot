@@ -64,11 +64,17 @@ pub async fn create(st: &AppState, d: &DeviceRow, items: Vec<Item>) -> AppResult
             return Err(e);
         }
     };
-    sqlx::query("UPDATE jobs SET status = 'pending', charged = ? WHERE id = ?")
-        .bind(charged as i64)
-        .bind(&id)
-        .execute(&st.db)
-        .await?;
+    let queued = sqlx::query(
+        "UPDATE jobs SET status = 'pending', charged = ? WHERE id = ? AND status = 'new'",
+    )
+    .bind(charged as i64)
+    .bind(&id)
+    .execute(&st.db)
+    .await;
+    if !matches!(queued, Ok(ref r) if r.rows_affected() == 1) {
+        fail_and_refund(st, &id, "任务入队失败，额度已退回，请重试").await?;
+        return Err(AppError::internal("任务入队失败，额度已退回，请重试"));
+    }
     st.job_notify.notify_one();
     Ok(AnalyzeAccepted {
         job_id: id,
@@ -147,9 +153,6 @@ pub async fn submit_evidence(
 
 /// 后台执行器：被唤醒或每 5 秒扫一次待处理任务。
 pub async fn runner(st: AppState) {
-    if let Err(e) = recover(&st).await {
-        tracing::error!("恢复中断的任务失败：{}", e.message);
-    }
     loop {
         let _ = tokio::time::timeout(Duration::from_secs(5), st.job_notify.notified()).await;
         let ids: Vec<String> = match sqlx::query_scalar(
@@ -177,7 +180,7 @@ pub async fn runner(st: AppState) {
     }
 }
 
-/// 启动时恢复：上次进程退出时还在执行的任务放回队列；扣费后没来得及入队的任务退费并标记失败。
+/// 启动时恢复（在开始接受请求之前调用，见 `build_state`）：上次进程退出时还在执行的任务放回队列；扣费后没来得及入队的任务退费并标记失败。
 pub async fn recover(st: &AppState) -> AppResult<()> {
     let n =
         sqlx::query("UPDATE jobs SET status = 'pending', updated_at = ? WHERE status = 'running'")
@@ -199,26 +202,22 @@ pub async fn recover(st: &AppState) -> AppResult<()> {
 
 /// 把任务标记为失败并退回本任务的扣费（已完成或已失败的任务不动）。
 pub async fn fail_and_refund(st: &AppState, id: &str, reason: &str) -> AppResult<()> {
-    let row: Option<(String, Option<i64>)> = sqlx::query_as(
-        "SELECT j.device_id, d.user_id FROM jobs j JOIN devices d ON d.id = j.device_id WHERE j.id = ? AND j.status NOT IN ('done', 'failed')",
-    )
-    .bind(id)
-    .fetch_optional(&st.db)
-    .await?;
-    let Some((device_id, user_id)) = row else {
+    let open: Option<i64> =
+        sqlx::query_scalar("SELECT 1 FROM jobs WHERE id = ? AND status NOT IN ('done', 'failed')")
+            .bind(id)
+            .fetch_optional(&st.db)
+            .await?;
+    if open.is_none() {
         return Ok(());
-    };
-    sqlx::query("UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?")
+    }
+    // 先退费再标记失败：退费失败时任务保持未结束，下次恢复或出错处理会再退（退费本身可重复调用）
+    billing::refund(st, id, None).await?;
+    sqlx::query("UPDATE jobs SET status = 'failed', error = ?, charged = 0, updated_at = ? WHERE id = ? AND status NOT IN ('done', 'failed')")
         .bind(reason)
         .bind(now())
         .bind(id)
         .execute(&st.db)
         .await?;
-    // 扣费记录里的归属（设备或账号）以扣费时为准：两个都试，只有匹配的那个会有记录
-    billing::refund(st, id, &format!("d:{device_id}"), None).await?;
-    if let Some(u) = user_id {
-        billing::refund(st, id, &format!("u:{u}"), None).await?;
-    }
     Ok(())
 }
 
@@ -286,10 +285,7 @@ async fn run_one(st: &AppState, id: &str) -> AppResult<()> {
             .filter(|i| known.contains_key(&i.item_id))
             .map(|i| i.fingerprint.clone())
             .collect();
-        let mut n = billing::refund(st, id, &format!("d:{}", device.id), Some(&hit)).await?;
-        if let Some(u) = device.user_id {
-            n += billing::refund(st, id, &format!("u:{u}"), Some(&hit)).await?;
-        }
+        let n = billing::refund(st, id, Some(&hit)).await?;
         if n > 0 {
             sqlx::query("UPDATE jobs SET charged = MAX(0, charged - ?) WHERE id = ?")
                 .bind(n as i64)

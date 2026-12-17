@@ -75,6 +75,9 @@ pub async fn build_state(config: Config) -> anyhow::Result<AppState> {
         config,
     });
     rulepack::reload(&st).await?;
+    jobs::recover(&st)
+        .await
+        .map_err(|e| anyhow::anyhow!("恢复中断的任务失败：{}", e.message))?;
     let packs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM rulepacks")
         .fetch_one(&st.db)
         .await?;

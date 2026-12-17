@@ -233,30 +233,26 @@ pub async fn charge(
 
 /// 退费：只退本任务实际扣过费的指纹（`only` 为 None 时退本任务全部，否则只退其中这些指纹），
 /// 按次数退回：先退点数、再退试用次数；订阅扣的是当日公平使用次数，同样减回。
-pub async fn refund(
-    st: &AppState,
-    job: &str,
-    owner_key: &str,
-    only: Option<&[String]>,
-) -> AppResult<u32> {
+pub async fn refund(st: &AppState, job: &str, only: Option<&[String]>) -> AppResult<u32> {
     let mut tx = crate::util::write_tx(&st.db).await?;
-    let mut fps: Vec<String> =
-        sqlx::query_scalar("SELECT fingerprint FROM charges WHERE owner = ? AND job = ?")
-            .bind(owner_key)
+    // 按扣费时记下的主体退：之后绑定、解绑或账号停用都不影响
+    let mut rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT owner, fingerprint FROM charges WHERE job = ?")
             .bind(job)
             .fetch_all(&mut *tx)
             .await?;
     if let Some(only) = only {
-        fps.retain(|f| only.contains(f));
+        rows.retain(|(_, f)| only.contains(f));
     }
-    let mut k = fps.len() as i64;
+    let mut k = rows.len() as i64;
     if k == 0 {
         tx.commit().await?;
         return Ok(0);
     }
-    for fp in &fps {
+    let owner_key = rows[0].0.clone();
+    for (owner, fp) in &rows {
         sqlx::query("DELETE FROM charges WHERE owner = ? AND fingerprint = ? AND job = ?")
-            .bind(owner_key)
+            .bind(owner)
             .bind(fp)
             .bind(job)
             .execute(&mut *tx)
@@ -293,7 +289,7 @@ pub async fn refund(
                     "UPDATE fair_use SET used = MAX(0, used - ?) WHERE owner = ? AND day = ?",
                 )
                 .bind(k)
-                .bind(owner_key)
+                .bind(&owner_key)
                 .bind(day(created))
                 .execute(&mut *tx)
                 .await?;

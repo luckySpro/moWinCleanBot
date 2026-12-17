@@ -248,6 +248,16 @@ pub async fn fulfill(
     if n == 0 {
         return Ok(false);
     }
+    // 下单时绑定的账号已被停用：发给付款的设备本身
+    let user_id = match user_id {
+        Some(u) => {
+            sqlx::query_scalar::<_, i64>("SELECT id FROM users WHERE id = ? AND disabled = 0")
+                .bind(u)
+                .fetch_optional(&mut *tx)
+                .await?
+        }
+        None => None,
+    };
     let owner = match user_id {
         Some(u) => Owner::User(u),
         None => Owner::Device(device_id),

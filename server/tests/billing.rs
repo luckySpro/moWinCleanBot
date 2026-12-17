@@ -57,10 +57,7 @@ async fn refund_only_touches_this_jobs_charges() {
     );
     assert_eq!(row(&st, "dev1").await.credits, 2);
     // job-2 失败：只退 c，a 的免费复查记录（属于 job-1）保留
-    assert_eq!(
-        billing::refund(&st, "job-2", "d:dev1", None).await.unwrap(),
-        1
-    );
+    assert_eq!(billing::refund(&st, "job-2", None).await.unwrap(), 1);
     assert_eq!(row(&st, "dev1").await.credits, 3);
     assert_eq!(
         billing::charge(&st, &d, &fps(&["a"]), "job-3")
@@ -70,7 +67,7 @@ async fn refund_only_touches_this_jobs_charges() {
     );
     // job-1 的 b 在排队期间被别人分析出来：只退 b
     assert_eq!(
-        billing::refund(&st, "job-1", "d:dev1", Some(&fps(&["b"])))
+        billing::refund(&st, "job-1", Some(&fps(&["b"])))
             .await
             .unwrap(),
         1
@@ -78,7 +75,7 @@ async fn refund_only_touches_this_jobs_charges() {
     assert_eq!(row(&st, "dev1").await.credits, 4);
     // 重复退费无效
     assert_eq!(
-        billing::refund(&st, "job-1", "d:dev1", Some(&fps(&["b"])))
+        billing::refund(&st, "job-1", Some(&fps(&["b"])))
             .await
             .unwrap(),
         0
@@ -94,7 +91,7 @@ async fn trial_refund_goes_back_to_trial() {
         .await
         .unwrap();
     assert_eq!(row(&st, "dev2").await.trial_left, 0);
-    billing::refund(&st, "job-t", "d:dev2", None).await.unwrap();
+    billing::refund(&st, "job-t", None).await.unwrap();
     assert_eq!(row(&st, "dev2").await.trial_left, 2);
 }
 
@@ -209,4 +206,45 @@ async fn stable_pack_is_newer_than_gray_in_each_publish() {
         .await
         .unwrap();
     assert!(pack.is_some());
+}
+
+#[tokio::test]
+async fn refund_follows_owner_at_charge_time() {
+    let (_d, st) = state().await;
+    device(&st, "dev6", 0, 0).await;
+    sqlx::query("INSERT INTO users(id, email, password_hash, credits, created_at) VALUES (9, 'p@q.r', 'x', 5, 0)").execute(&st.db).await.unwrap();
+    sqlx::query("UPDATE devices SET user_id = 9 WHERE id = 'dev6'")
+        .execute(&st.db)
+        .await
+        .unwrap();
+    let d = row(&st, "dev6").await;
+    billing::charge(&st, &d, &["m".into()], "job-o")
+        .await
+        .unwrap();
+    // 扣费后解绑：退费仍回到账号
+    sqlx::query("UPDATE devices SET user_id = NULL WHERE id = 'dev6'")
+        .execute(&st.db)
+        .await
+        .unwrap();
+    assert_eq!(billing::refund(&st, "job-o", None).await.unwrap(), 1);
+    let uc: i64 = sqlx::query_scalar("SELECT credits FROM users WHERE id = 9")
+        .fetch_one(&st.db)
+        .await
+        .unwrap();
+    assert_eq!(uc, 5);
+}
+
+#[tokio::test]
+async fn order_for_disabled_account_goes_to_device() {
+    let (_d, st) = state().await;
+    device(&st, "dev7", 0, 0).await;
+    sqlx::query("INSERT INTO users(id, email, password_hash, disabled, created_at) VALUES (10, 's@t.u', 'x', 1, 0)").execute(&st.db).await.unwrap();
+    sqlx::query("INSERT INTO orders(id, device_id, user_id, plan_id, plan_kind, plan_qty, channel, amount, currency, status, created_at, expires_at) VALUES ('O2', 'dev7', 10, 'credits-10', 'credits', 10, 'wechat', 1500, 'CNY', 'pending', 0, 9999999999)")
+        .execute(&st.db)
+        .await
+        .unwrap();
+    assert!(mowin_server::pay::fulfill(&st, "O2", 1500, "T2")
+        .await
+        .unwrap());
+    assert_eq!(row(&st, "dev7").await.credits, 10);
 }
