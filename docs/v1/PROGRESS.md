@@ -16,3 +16,4 @@
 | 2026-12-17 01:48 | P1 界面 | Tauri 外壳（助手管道客户端、悬浮窗、关闭即退出）、强制升级策略验签（mowin-proto::update，含篡改/降级测试）、界面 DTO、CI 加入前端与 NSIS 打包 | 看 CI；发行流程 release.yml + policy.json 签名；托盘图标 |
 | 2026-12-17 02:15 | 发布 | 新增 release.yml（workflow_dispatch 构建 NSIS 并建 Release）与 0.1.0 发布说明 | 触发 v0.1.0 预览版发布 |
 | 2026-12-17 03:35 | 服务端 S1–S4 | mowin-server：设备注册、签名规则包（稳定/灰度）、lookup/analyze/证据追问/反馈、AI（Claude / OpenAI 兼容 / 模拟）、回流流水线、计费（额度/订阅/兑换码/微信/支付宝/Stripe）、管理接口；mowin-proto 新增 api 与 http 客户端；端到端测试通过 | 管理后台界面（Vue） |
+| 2026-12-17 03:45 | 服务端 S5 | 管理后台 Vue 界面、演示服务端与真实截图、部署说明、CI 服务端任务；musl 单文件本地验证 12 MB | 合入 bcayfv，随客户端 v0.2.0 发布 |

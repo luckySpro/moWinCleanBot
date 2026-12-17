@@ -34,6 +34,7 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 | `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求 |
 | `crates/mowin-rulepack` | 规则包签名工具 |
 | `app/` | Tauri 2 + Vue 3 界面（普通权限），主窗口 + 悬浮窗 |
+| `server/` | 服务端单文件（Axum + SQLite）：云端判定、规则与特征管理、用户/设备/额度、支付，内嵌 Vue 管理后台，见 [server/README.md](server/README.md) |
 
 ## 开发
 

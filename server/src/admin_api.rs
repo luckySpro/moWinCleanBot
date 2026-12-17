@@ -251,6 +251,12 @@ async fn dashboard(State(st): State<AppState>, _a: Admin) -> AppResult<Json<Valu
         .bind(t - 14 * 86_400)
         .fetch_all(&st.db)
         .await?;
+    let fill = |v: Vec<(i64, i64)>| -> Vec<Value> {
+        let today = t / 86_400;
+        (today - 13..=today)
+            .map(|d| json!({"day": d * 86_400, "n": v.iter().find(|x| x.0 == d).map(|x| x.1).unwrap_or(0)}))
+            .collect()
+    };
     let lookups_hit: i64 = 0;
     let last_daily: Option<String> =
         sqlx::query_scalar("SELECT value FROM settings WHERE key = 'last_daily'")
@@ -270,8 +276,8 @@ async fn dashboard(State(st): State<AppState>, _a: Admin) -> AppResult<Json<Valu
         "jobs_today": sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE created_at > ?").bind(day_ago).fetch_one(&st.db).await?,
         "jobs_failed_today": sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE created_at > ? AND status = 'failed'").bind(day_ago).fetch_one(&st.db).await?,
         "revenue_30d": kv(revenue),
-        "new_devices_by_day": days.into_iter().map(|(d, n)| json!({"day": d * 86_400, "n": n})).collect::<Vec<_>>(),
-        "jobs_by_day": jobs_days.into_iter().map(|(d, n)| json!({"day": d * 86_400, "n": n})).collect::<Vec<_>>(),
+        "new_devices_by_day": fill(days),
+        "jobs_by_day": fill(jobs_days),
         "rulepack": stable,
         "last_daily": last_daily.and_then(|s| serde_json::from_str::<Value>(&s).ok()),
         "ai_provider": st.ai.name(),

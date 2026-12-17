@@ -35,6 +35,34 @@ jobs:
           assert a["rules"] == b["rules"] and a["whitelist"] == b["whitelist"], "rules/*.toml 已修改，请重新生成 rules/builtin.dev.json"
           PY
 
+  server:
+    name: 服务端（Linux：后台构建 / clippy / 测试 / musl 单文件）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/admin/package-lock.json
+      - name: 管理后台构建
+        working-directory: server/admin
+        run: |
+          npm ci
+          npm run build
+      - run: cargo clippy --locked -p mowin-server -p mowin-proto --features mowin-proto/http --all-targets -- -D warnings
+      - run: cargo test --locked -p mowin-server
+      - name: musl 单文件
+        run: |
+          sudo apt-get update && sudo apt-get install -y musl-tools
+          cargo build --locked --release -p mowin-server --target x86_64-unknown-linux-musl
+          ls -lh target/x86_64-unknown-linux-musl/release/mowin-server
+
   ui:
     name: 界面（类型检查 / 生产构建）
     runs-on: ubuntu-latest
