@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/mowin-core",
+  "crates/mowin-proto",
+  "crates/mowin-win",
+  "crates/mowin-remedy",
+  "crates/mowin-helper",
+  "crates/mowin-rulepack",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+authors = ["M&J Group <473276@qq.com>"]
+license = "Proprietary"
+repository = "https://github.com/luckySpro/moWinCleanBot"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+regex = "1"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+base64 = "0.22"
+sha2 = "0.10"
+hex = "0.4"
+toml = "0.8"
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+tracing = "0.1"
+anyhow = "1"
+mowin-core = { path = "crates/mowin-core" }
+mowin-proto = { path = "crates/mowin-proto" }
+mowin-win = { path = "crates/mowin-win" }
+mowin-remedy = { path = "crates/mowin-remedy" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
