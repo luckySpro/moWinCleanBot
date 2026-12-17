@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,7 @@
   --ink-hi: #4A4950; --ink-lo: #1D1B1C; --ink-rim: transparent;
   --glow: #7BC092; --glow-alert: #EF82A0; --spark: #F8C471;
   --float-bg: rgba(255,254,248,.86); --float-line: rgba(29,27,28,.10);
+  --bot-rim: transparent; --bot-halo: 0;
 }
 :root[data-theme="dark"] {
   --bg: #1A1A1A; --surface: #2E2E2E; --inset: #3B3A3E;          /* 玄色 墨韵黑 松烟墨 */
@@ -26,6 +27,7 @@
   --danger: #F2B9B2; --danger-bg: #481E1C; --info: #C3D7DF; --info-bg: #1A3A5F;
   --ink-rim: #867E76;
   --float-bg: rgba(46,46,46,.86); --float-line: rgba(248,244,237,.14);
+  --bot-rim: #A49C93; --bot-halo: .16;   /* 深色：布冠描中灰边 + 背后梅子青光晕，保证轮廓对比 */
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -57,6 +59,9 @@ section { margin-top: 40px; }
 .bot * { transform-box: fill-box; }
 .bot .float { transform-origin: 50% 100%; }
 .bot .shadow { transform-origin: center; fill: #1D1B1C; opacity: .14; }
+:root[data-theme="dark"] .bot .shadow { fill: #000; opacity: .45; }
+.bot .cap { stroke: var(--bot-rim); stroke-width: 1.5; }
+.bot .halo { opacity: var(--bot-halo); }
 .bot .wing-l { transform-origin: 100% 40%; } .bot .wing-r { transform-origin: 0% 40%; }
 .bot .head { transform-origin: 50% 90%; }
 .bot .iris { transform-origin: center; }
@@ -205,9 +210,9 @@ section { margin-top: 40px; }
   <header>
     <div>
       <h1>墨小净<small>moCleanBot · mo 系列</small></h1>
-      <div class="muted">形象、悬浮窗与主界面效果图 v0.3（待审核）· 鉴色「苍筤」主题</div>
+      <div class="muted">形象、悬浮窗与主界面效果图 v0.3（待审核）· 默认深色 · 鉴色「苍筤」主题</div>
     </div>
-    <button id="theme" aria-pressed="false">深色模式</button>
+    <button id="theme" aria-pressed="true">浅色模式</button>
   </header>
 
   <section>
@@ -222,6 +227,7 @@ section { margin-top: 40px; }
           <dt>木鸢之翼</dt><dd>背后一对竹骨绢面的木鸢翼：平时收拢，完成时展翼腾起，悬浮窗里也靠它「飞」</dd>
           <dt>胸口齿轮</dt><dd><span class="swatch" style="background:#2E5D4A"></span>青铜齿轮，转速表示工作强度；遇到阻碍会卡住发抖</dd>
           <dt>墨斗</dt><dd>右手墨斗是木匠定准绳的工具，对应我们的「规则引擎」：修复时弹出墨线，按规矩办事</dd>
+          <dt>换肤</dt><dd>形象本身的木色、青铜、朱印不随皮肤变（保持角色辨识度）；深色皮肤下布冠加中灰描边、身后加一圈淡梅子青光晕，保证轮廓对比度</dd>
           <dt>朱印</dt><dd><span class="swatch" style="background:#C41E3A"></span>胸前朱印「墨」，清理完成时盖一枚「净」字印</dd>
         </dl>
       </div>
@@ -305,8 +311,10 @@ section { margin-top: 40px; }
   <defs>
     <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C3B787"/><stop offset="1" stop-color="#9C8452"/></linearGradient>
     <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFEF8"/><stop offset="1" stop-color="#F5F0E6"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#7BC092" stop-opacity="1"/><stop offset="1" stop-color="#7BC092" stop-opacity="0"/></radialGradient>
     <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
+  <circle class="halo" cx="110" cy="120" r="96" fill="url(#halo)"/>
   <ellipse class="shadow" cx="110" cy="228" rx="44" ry="6"/>
   <!-- 小孔成像光束 -->
   <path class="beam" d="M110 84 L62 226 L158 226 Z" fill="var(--glow)"/>
@@ -354,9 +362,9 @@ section { margin-top: 40px; }
     <g class="head">
       <rect x="68" y="44" width="84" height="74" rx="28" fill="url(#face)" stroke="#806332" stroke-width="2.5"/>
       <!-- 墨家布冠 + 发髻 + 簪 -->
-      <path d="M70 62 Q110 30 150 62 L150 56 Q110 22 70 56 Z" fill="#1D1B1C"/>
-      <rect x="66" y="52" width="88" height="12" rx="6" fill="#1D1B1C"/>
-      <circle cx="110" cy="32" r="11" fill="#1D1B1C"/>
+      <path class="cap" d="M70 62 Q110 30 150 62 L150 56 Q110 22 70 56 Z" fill="#1D1B1C"/>
+      <rect class="cap" x="66" y="52" width="88" height="12" rx="6" fill="#1D1B1C"/>
+      <circle class="cap" cx="110" cy="32" r="11" fill="#1D1B1C"/>
       <path d="M90 30 L130 34" stroke="#806332" stroke-width="3" stroke-linecap="round"/>
       <!-- 镜眼：小孔成像 + 光圈叶片 -->
       <circle class="eye-ring" cx="110" cy="88" r="20" fill="#1D1B1C" stroke="#2E5D4A" stroke-width="4"/>
@@ -426,7 +434,7 @@ function setTheme(t) {
   tb.textContent = t === 'dark' ? '浅色模式' : '深色模式';
 }
 tb.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-if (location.hash === '#dark') setTheme('dark');
+if (location.hash === '#light') setTheme('light');
 </script>
 </body>
 </html>

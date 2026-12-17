@@ -7,16 +7,16 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 - 进度：[docs/v1/PROGRESS.md](docs/v1/PROGRESS.md)
 - 形象、悬浮窗与主界面效果图：[docs/mascot/mascot.html](docs/mascot/mascot.html)（浏览器直接打开）
 
-## 截图
+## 截图（默认深色）
 
-| 形象（浅色） | 形象（深色） |
+| 形象 | 主界面 |
 | --- | --- |
-| ![墨小净](docs/screenshots/mascot-light.png) | ![墨小净深色](docs/screenshots/mascot-dark.png) |
+| ![墨小净](docs/screenshots/mascot-dark.png) | ![主界面](docs/screenshots/main-dark.png) |
 
-| 执行时悬浮窗 | 主界面 |
+| 执行时悬浮窗 | 浅色皮肤 |
 | --- | --- |
-| ![悬浮窗](docs/screenshots/float-light.png) | ![主界面](docs/screenshots/main-light.png) |
+| ![悬浮窗](docs/screenshots/float-dark.png) | ![浅色](docs/screenshots/main-light.png) |
 
-深色版：[悬浮窗](docs/screenshots/float-dark.png) · [主界面](docs/screenshots/main-dark.png) · 手机窄屏：[narrow-light.png](docs/screenshots/narrow-light.png)
+更多：[形象浅色](docs/screenshots/mascot-light.png) · [悬浮窗浅色](docs/screenshots/float-light.png) · [手机窄屏](docs/screenshots/narrow-light.png)
 
 © M&J Group · 473276@qq.com
