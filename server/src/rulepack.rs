@@ -11,12 +11,14 @@ use sqlx::SqlitePool;
 use std::sync::Arc;
 
 /// 随客户端安装包内置的规则包版本；服务端发布的版本必须比它新。
-pub const BUILTIN_VERSION: &str = "2026.12.17-1";
+pub const BUILTIN_VERSION: &str = "2026.12.17-2";
 
 const SEED: &[&str] = &[
     include_str!("../../rules/whitelist.toml"),
     include_str!("../../rules/persistence.toml"),
     include_str!("../../rules/browser.toml"),
+    include_str!("../../rules/software.toml"),
+    include_str!("../../rules/optimize.toml"),
 ];
 
 #[derive(Deserialize, Default)]
@@ -269,6 +271,19 @@ pub fn validate_rule(r: &Rule) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn builtin_version_matches_client_pack() {
+        let f: serde_json::Value =
+            serde_json::from_str(include_str!("../../rules/builtin.dev.json")).unwrap();
+        let p: serde_json::Value = serde_json::from_str(f["payload"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            p["version"],
+            super::BUILTIN_VERSION,
+            "客户端内置规则包版本变了，同步 BUILTIN_VERSION"
+        );
+    }
+
     use super::*;
 
     #[test]
@@ -290,6 +305,6 @@ mod tests {
             }
             n += f.rule.len();
         }
-        assert_eq!(n, 12);
+        assert_eq!(n, 37, "与 rules/builtin.dev.json 的规则数一致");
     }
 }

@@ -123,7 +123,7 @@ function toggle(list: string[], s: string) { const i = list.indexOf(s); if (i >=
         <form class="stack" @submit.prevent="save">
           <div class="grid3">
             <label class="field">规则 ID<input v-model="editing.id" :disabled="!isNew" required /></label>
-            <label class="field">判定<select v-model="editing.verdict"><option v-for="v in ['malicious', 'pup', 'suspicious', 'benign']" :key="v" :value="v">{{ VERDICT[v] }}</option></select></label>
+            <label class="field">判定<select v-model="editing.verdict"><option v-for="v in ['malicious', 'pup', 'suspicious', 'tweak', 'benign']" :key="v" :value="v">{{ VERDICT[v] }}</option></select></label>
             <label class="field">置信度<input v-model.number="editing.confidence" type="number" min="0" max="1" step="0.05" /></label>
           </div>
           <label class="field">名称<input v-model="editing.name" required /></label>

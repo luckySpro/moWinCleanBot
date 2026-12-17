@@ -21,7 +21,7 @@ export function money(amount: number, currency = 'CNY'): string {
 }
 
 export const VERDICT: Record<string, string> = {
-  malicious: '恶意', pup: '推广软件', suspicious: '可疑', benign: '正常', unknown: '待判定', none: '未判定',
+  malicious: '恶意', pup: '推广软件', tweak: '可优化', suspicious: '可疑', benign: '正常', unknown: '待判定', none: '未判定',
 }
 export const KSTATUS: Record<string, string> = {
   cache: '判定缓存', provisional: '临时规则', review: '待人工审核', retired: '已下线', none: '未判定',
@@ -33,7 +33,7 @@ export const STEP: Record<string, string> = {
   remove_entry: '删除条目', disable: '禁用', quarantine_target: '隔离文件', suspend_process: '挂起进程',
   kill_process: '结束进程', fix_shortcut: '修复快捷方式', restore_default: '恢复默认值',
   reset_browser_homepage: '重置主页', reset_browser_new_tab: '重置新标签页', reset_browser_search: '重置搜索引擎',
-  reset_browser_startup_urls: '重置启动页',
+  reset_browser_startup_urls: '重置启动页', set_manual: '服务改为手动', uninstall: '运行官方卸载',
 }
 export const REC: Record<string, string> = { uninstall: '建议卸载', disable: '建议关闭', keep: '保留', info: '仅提示' }
 export const ORDER: Record<string, string> = { pending: '待支付', paid: '已支付', expired: '已过期', refunded: '已退款' }

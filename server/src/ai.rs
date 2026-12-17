@@ -27,6 +27,31 @@ pub const STEP_NAMES: &[&str] = &[
     "reset_browser_startup_urls",
 ];
 
+/// 只允许人工规则使用的步骤（AI 输出不接受）：服务改手动、运行官方卸载程序。
+pub const ADMIN_STEP_NAMES: &[&str] = &[
+    "remove_entry",
+    "disable",
+    "quarantine_target",
+    "suspend_process",
+    "kill_process",
+    "fix_shortcut",
+    "restore_default",
+    "reset_browser_homepage",
+    "reset_browser_new_tab",
+    "reset_browser_search",
+    "reset_browser_startup_urls",
+    "set_manual",
+    "uninstall",
+];
+
+pub fn admin_step_from_name(s: &str) -> Option<Step> {
+    match s {
+        "set_manual" => Some(Step::SetManual),
+        "uninstall" => Some(Step::Uninstall),
+        _ => step_from_name(s),
+    }
+}
+
 pub fn step_from_name(s: &str) -> Option<Step> {
     Some(match s {
         "remove_entry" => Step::RemoveEntry,
@@ -407,7 +432,12 @@ mod tests {
     fn schema_lists_every_step_and_names_parse() {
         for n in STEP_NAMES {
             assert!(step_from_name(n).is_some(), "{n}");
+            assert!(ADMIN_STEP_NAMES.contains(n), "{n}");
         }
+        for n in ADMIN_STEP_NAMES {
+            assert!(admin_step_from_name(n).is_some(), "{n}");
+        }
+        assert!(step_from_name("uninstall").is_none(), "AI 不能输出卸载");
         for n in EVIDENCE_NAMES {
             let k: EvidenceKind = serde_json::from_value(Value::String((*n).into())).unwrap();
             assert_eq!(serde_json::to_value(k).unwrap(), Value::String((*n).into()));

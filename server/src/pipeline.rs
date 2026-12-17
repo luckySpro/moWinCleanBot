@@ -160,6 +160,8 @@ pub async fn propose_rules(st: &AppState) -> AppResult<Vec<String>> {
             }
         }
         let rule = Rule {
+            checked: None,
+            tags: vec![],
             id: id.clone(),
             name: format!("共享经验：{name}"),
             reason_zh: explain,

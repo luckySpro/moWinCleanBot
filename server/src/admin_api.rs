@@ -1,6 +1,6 @@
 //! 管理后台接口 `/admin/api/*`：会话 Cookie + 自定义请求头（防 CSRF），所有写操作记审计日志。
 
-use crate::ai::{step_from_name, STEP_NAMES};
+use crate::ai::{admin_step_from_name, ADMIN_STEP_NAMES};
 use crate::apps;
 use crate::auth::{audit, cookie_token, Admin, ADMIN_COOKIE};
 use crate::billing::{self, new_code, Owner};
@@ -314,7 +314,7 @@ async fn meta(_a: Admin) -> Json<Value> {
     })
     .collect();
     Json(json!({
-        "steps": STEP_NAMES,
+        "steps": ADMIN_STEP_NAMES,
         "kinds": kinds,
         "verdicts": ["malicious", "pup", "suspicious", "benign", "unknown"],
         "categories": apps::CATEGORIES.iter().map(|(k, v)| json!({"id": k, "label": v})).collect::<Vec<_>>(),
@@ -430,9 +430,9 @@ async fn fingerprint_detail(
 }
 
 pub fn step_name(s: &Step) -> String {
-    STEP_NAMES
+    ADMIN_STEP_NAMES
         .iter()
-        .find(|n| step_from_name(n).as_ref() == Some(s))
+        .find(|n| admin_step_from_name(n).as_ref() == Some(s))
         .map(|s| s.to_string())
         .unwrap_or_default()
 }
@@ -440,7 +440,9 @@ pub fn step_name(s: &Step) -> String {
 fn parse_steps(names: &[String]) -> AppResult<Vec<Step>> {
     names
         .iter()
-        .map(|n| step_from_name(n).ok_or_else(|| AppError::bad_request(format!("未知步骤 {n}"))))
+        .map(|n| {
+            admin_step_from_name(n).ok_or_else(|| AppError::bad_request(format!("未知步骤 {n}")))
+        })
         .collect()
 }
 
@@ -564,6 +566,8 @@ async fn fp_to_rule(
     }
     let id = format!("R-M-{}", sha256_hex(q.fp.as_bytes())[..10].to_uppercase());
     let rule = Rule {
+        checked: None,
+        tags: vec![],
         id: id.clone(),
         name: name.clone(),
         reason_zh: explain,
