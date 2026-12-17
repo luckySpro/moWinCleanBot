@@ -3,6 +3,7 @@
 .bot * { transform-box: fill-box; }
 .bot .float { transform-origin: 50% 100%; }
 .bot .shadow { transform-origin: center; fill: #1D1B1C; opacity: .14; }
+.bot.mini .halo, .bot.mini .shadow { display: none; }
 :root[data-theme="dark"] .bot .shadow { fill: #000; opacity: .45; }
 .bot .cap { stroke: var(--bot-rim); stroke-width: 1.5; }
 .bot .halo { opacity: var(--bot-halo); }

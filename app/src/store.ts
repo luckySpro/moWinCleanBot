@@ -2,49 +2,101 @@ import { computed, reactive } from 'vue'
 import { api } from './api'
 import { t } from './i18n'
 import { isTrusted, settings } from './settings'
-import type { BoostItem, HelperInfo, PlanItem, RunState, Session } from './types'
+import type { BoostItem, HelperInfo, PlanItem, RunState, Session, SysStats } from './types'
 import type { MascotState } from './components/Mascot.vue'
 
-export type Phase = 'welcome' | 'boost' | 'scan' | 'plan' | 'fix' | 'done'
+/** 打开 → 提速 → 后台体检 → 结果 → 处理 → 完成 */
+export type Phase = 'start' | 'boosting' | 'boosted' | 'results' | 'fixing' | 'done'
+
+export type Group = 'browser' | 'software' | 'process' | 'startup' | 'task' | 'optimize' | 'system' | 'unknown'
+export const GROUPS: { id: Group; icon: string; sev: 'hi' | 'mid' | 'lo' | 'info' }[] = [
+  { id: 'browser', icon: 'web', sev: 'hi' },
+  { id: 'software', icon: 'pkg', sev: 'hi' },
+  { id: 'system', icon: 'shield', sev: 'hi' },
+  { id: 'process', icon: 'proc', sev: 'mid' },
+  { id: 'startup', icon: 'boot', sev: 'mid' },
+  { id: 'task', icon: 'task', sev: 'mid' },
+  { id: 'optimize', icon: 'svc', sev: 'lo' },
+  { id: 'unknown', icon: 'cloud', sev: 'info' },
+]
+
+export type Item = PlanItem & { trusted: boolean }
+
+export function groupOf(p: PlanItem): Group {
+  if (p.verdict === 'unknown') return 'unknown'
+  switch (p.category) {
+    case 'browser': return 'browser'
+    case 'software': return 'software'
+    case 'optimize': return 'optimize'
+    case 'process': return 'process'
+    case 'startup': return 'startup'
+    case 'task': return 'task'
+    case 'service': return p.verdict === 'tweak' ? 'optimize' : 'startup'
+    default: return 'system'
+  }
+}
 
 export const state = reactive({
-  phase: 'welcome' as Phase,
+  phase: 'start' as Phase,
   busy: false,
   error: '',
   helper: null as HelperInfo | null,
   boost: [] as (BoostItem & { checked: boolean })[],
-  suspended: [] as number[],
+  suspended: [] as { pid: number; name: string }[],
+  before: null as SysStats | null,
+  after: null as SysStats | null,
+  boostMs: 0,
+  scanning: false,
   scanStage: '',
   scanPercent: 0,
-  plan: [] as (PlanItem & { trusted: boolean })[],
+  plan: [] as Item[],
+  groupOn: {} as Record<string, boolean>,
+  conflictDismissed: false,
+  openGroup: null as Group | null,
   lastSession: null as Session | null,
   fixPercent: 0,
+  scannedAt: 0,
+})
+
+export const issues = computed(() => state.plan.filter((p) => p.verdict !== 'benign'))
+export const groups = computed(() =>
+  GROUPS.map((g) => {
+    const items = issues.value.filter((p) => groupOf(p) === g.id)
+    return { ...g, items, on: state.groupOn[g.id] ?? g.id !== 'unknown', selected: items.filter((i) => i.checked && i.actions.length) }
+  }).filter((g) => g.items.length),
+)
+/** 一键处理时真正会执行的项目：所在类别打开、且本项勾选。 */
+export const toFix = computed(() => groups.value.filter((g) => g.on && g.id !== 'unknown').flatMap((g) => g.selected))
+export const conflicts = computed(() => issues.value.filter((p) => p.tags.includes('conflict')))
+
+/** 健康分：按严重程度扣分，只是直观提示，不是精确度量。 */
+export const score = computed(() => {
+  let s = 100
+  for (const p of issues.value) {
+    s -= p.verdict === 'malicious' ? 8 : p.verdict === 'pup' ? 5 : p.verdict === 'suspicious' ? 3 : p.verdict === 'tweak' ? 1 : 0
+  }
+  return Math.max(20, s)
+})
+export const scoreAfter = computed(() => {
+  const fixed = new Set(toFix.value.map((p) => p.id))
+  let s = 100
+  for (const p of issues.value.filter((x) => !fixed.has(x.id))) {
+    s -= p.verdict === 'malicious' ? 8 : p.verdict === 'pup' ? 5 : p.verdict === 'suspicious' ? 3 : p.verdict === 'tweak' ? 1 : 0
+  }
+  return Math.max(20, s)
 })
 
 export const mascot = computed<MascotState>(() => {
   if (state.error) return 'alert'
   switch (state.phase) {
-    case 'scan': return 'scan'
-    case 'fix': return 'fix'
+    case 'boosting': return 'fix'
+    case 'boosted': return state.scanning ? 'scan' : 'done'
+    case 'fixing': return 'fix'
     case 'done': return 'done'
-    case 'plan': return state.plan.some((p) => p.verdict === 'malicious') ? 'alert' : 'idle'
+    case 'results': return issues.value.some((p) => p.verdict === 'malicious' || p.tags.includes('conflict')) ? 'alert' : 'idle'
     default: return 'idle'
   }
 })
-
-export const speech = computed(() => {
-  if (state.error) return t('say.error', { msg: state.error })
-  switch (state.phase) {
-    case 'boost': return t('say.boost')
-    case 'scan': return state.suspended.length && !state.scanStage ? t('say.boosted', { n: state.suspended.length }) : t('say.scan', { stage: state.scanStage })
-    case 'plan': return t('say.plan', { n: issues.value.length, c: state.plan.filter((p) => p.checked).length })
-    case 'fix': return t('say.fix')
-    case 'done': return t('say.done')
-    default: return t('say.welcome')
-  }
-})
-
-export const issues = computed(() => state.plan.filter((p) => p.verdict !== 'benign'))
 
 async function run<T>(f: () => Promise<T>): Promise<T | undefined> {
   state.busy = true
@@ -58,43 +110,59 @@ function publish(s: Partial<RunState>) {
 }
 
 export async function ensureHelper() {
-  if (!state.helper) state.helper = (await (await api()).start())
+  if (!state.helper) state.helper = await (await api()).start()
 }
 
-export async function startBoost() {
-  await run(async () => {
+/** 打开即提速：拿权限 → 记录负载 → 挂起建议项 → 再测负载 → 后台体检。 */
+export async function quickBoost() {
+  const a = await api()
+  state.phase = 'boosting'
+  const t0 = performance.now()
+  const ok = await run(async () => {
+    state.before = await a.stats().catch(() => null)
     await ensureHelper()
-    const list = await (await api()).boostPlan()
+    const list = await a.boostPlan()
     state.boost = list.map((b) => {
-      // 关闭「保护有窗口的程序」时，这类进程改为由用户决定（仍默认不勾选）
       const decision = !settings.protectWindowed && b.windowed && b.decision === 'keep' ? 'ask' : b.decision
       return { ...b, decision, checked: decision === 'suspend' && !isTrusted(b.path) }
     })
-    state.phase = 'boost'
+    const pick = state.boost.filter((b) => b.checked)
+    if (pick.length) {
+      publish({ phase: 'boost', title: t('step.boost'), detail: `${pick.length}`, percent: 50 })
+      const r = await a.suspend(pick.map((b) => b.pid))
+      const done = new Set(r.ok)
+      state.suspended = pick.filter((b) => done.has(b.pid)).map((b) => ({ pid: b.pid, name: b.name }))
+    }
+    // 给系统一点时间回落，再测一次
+    await new Promise((r) => setTimeout(r, new URLSearchParams(location.search).has('fast') ? 0 : 1200))
+    state.after = await a.stats().catch(() => null)
+    return true
   })
-}
-
-export async function doSuspend() {
-  const pids = state.boost.filter((b) => b.checked && b.decision !== 'keep').map((b) => b.pid)
-  await run(async () => {
-    publish({ phase: 'boost', title: t('step.boost'), percent: 50 })
-    const r = await (await api()).suspend(pids)
-    state.suspended = [...new Set([...state.suspended, ...r.ok])]
-  })
-  await startScan()
+  state.boostMs = Math.round(performance.now() - t0)
+  state.phase = 'boosted'
+  if (ok) void startScan(false)
 }
 
 export async function resumeAll() {
   await run(async () => {
-    const r = await (await api()).resume(state.suspended)
-    state.suspended = state.suspended.filter((p) => !r.ok.includes(p))
+    const r = await (await api()).resume(state.suspended.map((s) => s.pid))
+    state.suspended = state.suspended.filter((p) => !r.ok.includes(p.pid))
   })
 }
 
-export async function startScan() {
-  state.phase = 'scan'
+export async function resumeOne(pid: number) {
+  await run(async () => {
+    const r = await (await api()).resume([pid])
+    state.suspended = state.suspended.filter((p) => !r.ok.includes(p.pid))
+  })
+}
+
+/** 体检；`show` 为 true 时直接切到结果页（重新体检），否则留在提速页后台跑。 */
+export async function startScan(show = true) {
+  state.scanning = true
   state.scanStage = ''
   state.scanPercent = 0
+  if (show) state.phase = 'boosted'
   await run(async () => {
     await ensureHelper()
     const items = await (await api()).scan((p) => {
@@ -104,22 +172,32 @@ export async function startScan() {
     })
     state.plan = items.map((i) => {
       const trusted = isTrusted(i.target)
-      return { ...i, trusted, checked: trusted ? false : i.checked && i.actions.length > 0 }
+      return { ...i, tags: i.tags ?? [], trusted, checked: trusted ? false : i.checked && i.actions.length > 0 }
     })
-    state.phase = 'plan'
-    publish({ phase: 'alert', title: t('step.plan'), detail: t('say.plan', { n: issues.value.length, c: state.plan.filter((p) => p.checked).length }), percent: 100 })
+    state.groupOn = {}
+    state.scannedAt = Date.now()
+    publish({ phase: 'alert', title: t('step.plan'), detail: t('res.found', { n: issues.value.length }), percent: 100 })
   })
+  state.scanning = false
+}
+
+export function setGroup(g: Group, on: boolean) { state.groupOn[g] = on }
+
+export function setGroupItems(g: Group, mode: 'recommended' | 'all' | 'none') {
+  for (const p of issues.value.filter((x) => groupOf(x) === g && x.actions.length && !x.trusted)) {
+    p.checked = mode === 'all' ? true : mode === 'none' ? false : p.tags.includes('recommended') || p.verdict === 'malicious'
+  }
+  if (mode !== 'none') state.groupOn[g] = true
 }
 
 export async function doFix() {
-  const chosen = state.plan.filter((p) => p.checked && p.actions.length)
+  const chosen = toFix.value
   if (!chosen.length) return
-  state.phase = 'fix'
+  state.phase = 'fixing'
   state.fixPercent = 0
   const a = await api()
   if (settings.autoFloat) void a.showFloat()
-  const label = chosen.map((c) => c.name).slice(0, 3).join('、') + (chosen.length > 3 ? ` 等 ${chosen.length} 项` : '')
-  // 执行在助手里一次完成；这里按项目数推进度，让悬浮窗有反馈
+  const label = chosen.map((c) => c.name).slice(0, 3).join('、') + (chosen.length > 3 ? ` +${chosen.length - 3}` : '')
   const timer = setInterval(() => {
     state.fixPercent = Math.min(95, state.fixPercent + 7)
     const i = Math.min(chosen.length - 1, Math.floor((state.fixPercent / 100) * chosen.length))
@@ -131,19 +209,15 @@ export async function doFix() {
     state.lastSession = s
     state.fixPercent = 100
     state.phase = 'done'
-    const done = s.entries.filter((e) => e.status === 'done').length
-    publish({ phase: 'done', title: t('step.done'), detail: `${done} ✓`, percent: 100 })
+    publish({ phase: 'done', title: t('step.done'), detail: `${s.entries.filter((e) => e.status === 'done').length} ✓`, percent: 100 })
   } else {
-    state.phase = 'plan'
+    state.phase = 'results'
     publish({ phase: 'alert', title: t('say.error', { msg: '' }), detail: state.error, percent: 0 })
   }
 }
 
-export function restart() {
-  state.phase = 'welcome'
-  state.plan = []
-  state.boost = []
-  state.error = ''
+export function rescan() {
   state.lastSession = null
-  publish({ phase: 'idle' })
+  state.plan = []
+  void startScan(true)
 }

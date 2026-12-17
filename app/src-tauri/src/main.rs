@@ -22,6 +22,67 @@ async fn helper_start(app: AppHandle) -> R<HelperInfo> {
     blocking(move || app.state::<HelperState>().start(&v)).await
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SysStats {
+    cpu: f32,
+    mem: f32,
+    mem_used_gb: f32,
+    procs: u32,
+}
+
+/// 系统负载快照：CPU 取 400ms 内的平均占用，普通权限即可读取。
+#[tauri::command]
+async fn sys_stats() -> R<SysStats> {
+    blocking(stats_now).await
+}
+
+#[cfg(windows)]
+fn stats_now() -> R<SysStats> {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::ProcessStatus::EnumProcesses;
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    use windows::Win32::System::Threading::GetSystemTimes;
+    let ft = |f: FILETIME| ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64;
+    let sample = || -> R<(u64, u64)> {
+        let (mut i, mut k, mut u) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
+        unsafe { GetSystemTimes(Some(&mut i), Some(&mut k), Some(&mut u)) }
+            .map_err(|e| e.to_string())?;
+        // kernel 时间包含 idle
+        Ok((ft(i), ft(k) + ft(u)))
+    };
+    let (i0, t0) = sample()?;
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    let (i1, t1) = sample()?;
+    let total = (t1 - t0).max(1) as f32;
+    let cpu = (100.0 * (1.0 - (i1 - i0) as f32 / total)).clamp(0.0, 100.0);
+    let mut m = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    unsafe { GlobalMemoryStatusEx(&mut m) }.map_err(|e| e.to_string())?;
+    let used = (m.ullTotalPhys - m.ullAvailPhys) as f32 / 1024f32.powi(3);
+    let mut pids = vec![0u32; 4096];
+    let mut got = 0u32;
+    unsafe { EnumProcesses(pids.as_mut_ptr(), (pids.len() * 4) as u32, &mut got) }
+        .map_err(|e| e.to_string())?;
+    Ok(SysStats {
+        cpu,
+        mem: m.dwMemoryLoad as f32,
+        mem_used_gb: used,
+        procs: got / 4,
+    })
+}
+
+#[cfg(not(windows))]
+fn stats_now() -> R<SysStats> {
+    Err("仅支持 Windows".into())
+}
+
 #[tauri::command]
 async fn boost_plan(app: AppHandle) -> R<Vec<ui::BoostItem>> {
     blocking(move || app.state::<HelperState>().boost_plan()).await
@@ -151,6 +212,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             helper_start,
             boost_plan,
+            sys_stats,
             suspend,
             resume,
             scan,

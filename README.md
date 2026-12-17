@@ -9,19 +9,19 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 
 ## 截图（真实界面 · 演示数据 · 默认深色）
 
-| 急救提速：只挂起后台流氓进程 | 修复方案：只默认勾选确认恶意的项 |
+| 打开即提速：自动挂起后台流氓进程，前后对比 | 体检结果：按类别聚合，每类一个开关 |
 | --- | --- |
-| ![急救](docs/screenshots/app-boost-dark.png) | ![方案](docs/screenshots/app-plan-dark.png) |
+| ![提速](docs/screenshots/app-boost-dark.png) | ![结果](docs/screenshots/app-results-dark.png) |
 
-| 完成，可一键撤销 | 执行时悬浮窗（胶囊 / 球） |
+| 分类详情：整类操作 + 逐项微调 | 处理完成，可一键撤销 |
 | --- | --- |
-| ![完成](docs/screenshots/app-done-dark.png) | ![胶囊](docs/screenshots/app-float-capsule-dark.png) ![球](docs/screenshots/app-float-orb-dark.png) |
+| ![详情](docs/screenshots/app-drawer-dark.png) | ![完成](docs/screenshots/app-done-dark.png) |
 
-| 设置（信任列表在界面里管理） | 强制升级（不可关闭） |
+| 执行时悬浮窗（胶囊 / 球） | 强制升级（不可关闭） |
 | --- | --- |
-| ![设置](docs/screenshots/app-settings-dark.png) | ![强制升级](docs/screenshots/app-update-required-dark.png) |
+| ![胶囊](docs/screenshots/app-float-capsule-dark.png) ![球](docs/screenshots/app-float-orb-dark.png) | ![强制升级](docs/screenshots/app-update-required-dark.png) |
 
-更多：[浅色方案](docs/screenshots/app-plan-light.png) · [浅色急救](docs/screenshots/app-boost-light.png) · [历史](docs/screenshots/app-history-dark.png) · [窄屏](docs/screenshots/app-narrow-dark.png) · [欢迎页](docs/screenshots/app-welcome-dark.png) · [形象五种状态](docs/screenshots/mascot-dark.png) · [效果图](docs/screenshots/main-dark.png)
+更多：[浅色结果](docs/screenshots/app-results-light.png) · [浅色提速](docs/screenshots/app-boost-light.png) · [设置](docs/screenshots/app-settings-dark.png) · [历史](docs/screenshots/app-history-dark.png) · [窄屏](docs/screenshots/app-narrow-dark.png) · [关闭自动提速时的首屏](docs/screenshots/app-start-dark.png) · [界面 v2 效果图](docs/design/v2.html)
 
 ## 结构
 

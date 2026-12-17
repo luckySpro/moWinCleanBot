@@ -5,10 +5,12 @@ export interface Settings {
   restorePoint: boolean
   protectWindowed: boolean
   autoFloat: boolean
+  /** 打开即自动挂起后台流氓进程 */
+  autoBoost: boolean
   trusted: string[]
 }
 
-export const DEFAULTS: Settings = { theme: 'dark', restorePoint: true, protectWindowed: true, autoFloat: true, trusted: [] }
+export const DEFAULTS: Settings = { theme: 'dark', restorePoint: true, protectWindowed: true, autoFloat: true, autoBoost: true, trusted: [] }
 
 function load(): Settings {
   try {

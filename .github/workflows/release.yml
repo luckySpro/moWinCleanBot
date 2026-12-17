@@ -15,16 +15,25 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  check:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 版本一致性
-        shell: bash
+      - name: 版本一致性 / 未发布过
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ inputs.version }}"
           grep -q "^version = \"$v\"" Cargo.toml || { echo "Cargo.toml 版本不是 $v"; exit 1; }
           grep -q "\"version\": \"$v\"" app/src-tauri/tauri.conf.json || { echo "tauri.conf.json 版本不是 $v"; exit 1; }
+          test -f "docs/release-notes/$v.md" || { echo "缺少 docs/release-notes/$v.md"; exit 1; }
+          if gh release view "v$v" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$v 已存在，拒绝覆盖"; exit 1; fi
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
@@ -32,23 +41,53 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: 构建
+      - name: 构建客户端单文件 exe
         shell: bash
         run: |
-          cargo test --locked --workspace
+          cargo test --locked -p mowin-core -p mowin-proto -p mowin-win -p mowin-remedy -p mowin-helper
           cd app && npm ci && npx tauri build --no-bundle
-      - name: 整理附件
-        shell: bash
+          mkdir -p ../out && cp ../target/release/mocleanbot.exe "../out/moCleanBot_${{ inputs.version }}_x64.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: client, path: out/*, if-no-files-found: error }
+
+  linux-server:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: 构建服务端单文件（静态链接，管理后台已嵌入）
         run: |
-          mkdir dist-release
-          cp target/release/mocleanbot.exe "dist-release/moCleanBot_${{ inputs.version }}_x64.exe"
-          cd dist-release && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+          cd server/admin && npm ci && npm run build && cd ../..
+          cargo test --locked -p mowin-server
+          cargo build --locked --release -p mowin-server --target x86_64-unknown-linux-musl
+          mkdir -p out
+          bin=$(find target/x86_64-unknown-linux-musl/release -maxdepth 1 -type f -executable -name 'mowin-server*' | head -1)
+          cp "$bin" "out/moCleanBot-server_${{ inputs.version }}_linux-x64"
+          file out/*
+      - uses: actions/upload-artifact@v4
+        with: { name: server, path: out/*, if-no-files-found: error }
+
+  publish:
+    needs: [windows, linux-server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
       - name: 发布
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir rel && cp dl/client/* dl/server/* rel/
+          cd rel && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
           v="v${{ inputs.version }}"
-          if gh release view "$v" >/dev/null 2>&1; then echo "$v 已存在，拒绝覆盖"; exit 1; fi
           flag=""; [ "${{ inputs.prerelease }}" = "true" ] && flag="--prerelease"
-          gh release create "$v" dist-release/* --target "${{ github.sha }}" --title "墨小净 $v" $flag --notes-file docs/release-notes/${{ inputs.version }}.md
+          gh release create "$v" rel/* --target "${{ github.sha }}" --title "墨小净 $v" $flag --notes-file "docs/release-notes/${{ inputs.version }}.md"

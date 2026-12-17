@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { version } from '../../package.json'
 import { api } from '../api'
 import { LANGS, lang, setLang, t } from '../i18n'
 import { resetSettings, settings, validateTrusted } from '../settings'
@@ -38,6 +39,7 @@ async function check() { upd.value = await (await api()).checkUpdate() }
     </section>
     <section>
       <h3>{{ t('set.safety') }}</h3>
+      <label class="check"><input v-model="settings.autoBoost" type="checkbox"> {{ t('set.autoBoost') }}</label>
       <label class="check"><input v-model="settings.restorePoint" type="checkbox"> {{ t('set.restorePoint') }}</label>
       <label class="check"><input v-model="settings.protectWindowed" type="checkbox"> {{ t('set.protectWindowed') }}</label>
       <label class="check"><input v-model="settings.autoFloat" type="checkbox"> {{ t('set.autoFloat') }}</label>
@@ -57,7 +59,7 @@ async function check() { upd.value = await (await api()).checkUpdate() }
     </section>
     <section>
       <h3>{{ t('set.about') }}</h3>
-      <p class="muted">{{ t('set.version', { v: '0.1.0', r: state.helper?.rulepack ?? '—' }) }} · M&amp;J Group · 473276@qq.com</p>
+      <p class="muted">{{ t('set.version', { v: version, r: state.helper?.rulepack ?? '—' }) }} · M&amp;J Group · 473276@qq.com</p>
       <button @click="check">{{ t('set.checkUpdate') }}</button>
       <span v-if="upd" class="muted upd">
         <template v-if="upd.kind === 'up_to_date'">{{ t('up.uptodate') }}</template>
