@@ -3,7 +3,10 @@
 //! 流程：`lookup`（查共享知识库，免费）→ 未命中则 `analyze`（AI，异步）→ 可能被追问证据（最多 2 轮）
 //! → 拿到服务端签名的 [`SignedResult`] → 客户端用 [`accept`] 验签、二次安全校验 → 用户确认执行 → `feedback`。
 
+pub mod api;
 pub mod flow;
+#[cfg(feature = "http")]
+pub mod http;
 pub mod ipc;
 pub mod mock;
 pub mod queue;

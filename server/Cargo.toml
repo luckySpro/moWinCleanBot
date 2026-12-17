@@ -1,0 +1,44 @@
+[package]
+name = "mowin-server"
+description = "墨小净服务端：共享知识库、AI 分析、规则包发布、计费与管理后台"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+mowin-core.workspace = true
+mowin-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+ed25519-dalek.workspace = true
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+toml.workspace = true
+uuid.workspace = true
+time.workspace = true
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+tower-http = { version = "0.6", features = ["trace", "limit", "compression-gzip"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+argon2 = "0.5"
+rand = "0.8"
+rust-embed = "8"
+mime_guess = "2"
+hmac = "0.12"
+rsa = { version = "0.9", features = ["sha2"] }
+aes-gcm = "0.10"
+urlencoding = "2"
+
+[dev-dependencies]
+mowin-proto = { workspace = true, features = ["http"] }
+tempfile = "3"
+ureq = { version = "2", features = ["json"] }
