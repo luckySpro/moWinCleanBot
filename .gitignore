@@ -4,3 +4,4 @@ dist/
 *.key
 /keys/
 .env
+app/src-tauri/gen/

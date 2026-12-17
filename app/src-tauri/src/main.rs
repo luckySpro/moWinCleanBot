@@ -1,0 +1,159 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod helper;
+mod update;
+
+use helper::{HelperInfo, HelperState, ProcResult, ScanProgress};
+use mowin_proto::ui;
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, PhysicalPosition, State};
+
+type R<T> = Result<T, String>;
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> R<T> + Send + 'static) -> R<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn helper_start(app: AppHandle) -> R<HelperInfo> {
+    let v = app.package_info().version.to_string();
+    blocking(move || app.state::<HelperState>().start(&v)).await
+}
+
+#[tauri::command]
+async fn boost_plan(app: AppHandle) -> R<Vec<ui::BoostItem>> {
+    blocking(move || app.state::<HelperState>().boost_plan()).await
+}
+
+#[tauri::command]
+async fn suspend(app: AppHandle, pids: Vec<u32>) -> R<ProcResult> {
+    blocking(move || app.state::<HelperState>().procs(true, pids)).await
+}
+
+#[tauri::command]
+async fn resume(app: AppHandle, pids: Vec<u32>) -> R<ProcResult> {
+    blocking(move || app.state::<HelperState>().procs(false, pids)).await
+}
+
+#[tauri::command]
+async fn scan(app: AppHandle, on_progress: Channel<ScanProgress>) -> R<Vec<ui::PlanItem>> {
+    blocking(move || {
+        app.state::<HelperState>().scan(|p| {
+            let _ = on_progress.send(p);
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn execute(
+    app: AppHandle,
+    label: String,
+    ids: Vec<String>,
+    restore_point: bool,
+) -> R<ui::Session> {
+    blocking(move || {
+        app.state::<HelperState>()
+            .execute(label, ids, restore_point)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn undo(app: AppHandle, session_id: String, index: Option<usize>) -> R<ui::Session> {
+    blocking(move || app.state::<HelperState>().undo(session_id, index)).await
+}
+
+#[tauri::command]
+async fn list_sessions() -> R<Vec<ui::Session>> {
+    blocking(|| Ok(helper::sessions())).await
+}
+
+#[tauri::command]
+async fn check_update(app: AppHandle) -> mowin_proto::update::Status {
+    update::check(&app).await
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle, on_progress: Channel<u32>) -> R<()> {
+    update::install(&app, move |p| {
+        let _ = on_progress.send(p);
+    })
+    .await
+}
+
+#[tauri::command]
+fn open_download_page() -> R<()> {
+    // 固定地址，不拼接外部输入
+    std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", &update::download_page()])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// 主窗口最小化，悬浮窗出现在当前屏幕右上角。
+#[tauri::command]
+fn show_float(app: AppHandle, _state: State<HelperState>) -> R<()> {
+    let main = app.get_webview_window("main").ok_or("no main")?;
+    let float = app.get_webview_window("float").ok_or("no float")?;
+    if let Ok(Some(m)) = main.current_monitor() {
+        let size = m.size();
+        let pos = m.position();
+        let w = float.outer_size().map(|s| s.width as i32).unwrap_or(380);
+        let _ = float.set_position(PhysicalPosition::new(
+            pos.x + size.width as i32 - w - 24,
+            pos.y + 24,
+        ));
+    }
+    float.show().map_err(|e| e.to_string())?;
+    main.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn focus_main(app: AppHandle) -> R<()> {
+    let main = app.get_webview_window("main").ok_or("no main")?;
+    let _ = main.unminimize();
+    let _ = main.show();
+    let _ = main.set_focus();
+    if let Some(f) = app.get_webview_window("float") {
+        let _ = f.hide();
+    }
+    Ok(())
+}
+
+fn main() {
+    let mut b = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        b = b.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    b.manage(HelperState::default())
+        .on_window_event(|w, e| {
+            // 关闭主窗口即退出（助手会随父进程退出）；悬浮窗不能单独关闭
+            if let tauri::WindowEvent::CloseRequested { .. } = e {
+                if w.label() == "main" {
+                    w.app_handle().exit(0);
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            helper_start,
+            boost_plan,
+            suspend,
+            resume,
+            scan,
+            execute,
+            undo,
+            list_sessions,
+            check_update,
+            install_update,
+            open_download_page,
+            show_float,
+            focus_main
+        ])
+        .run(tauri::generate_context!())
+        .expect("墨小净启动失败");
+}

@@ -15,6 +15,9 @@ serde_json.workspace = true
 thiserror.workspace = true
 ed25519-dalek.workspace = true
 base64.workspace = true
+minisign-verify = "0.2"
+semver = "1"
 
 [dev-dependencies]
+minisign = "0.7"
 rand = "0.8"

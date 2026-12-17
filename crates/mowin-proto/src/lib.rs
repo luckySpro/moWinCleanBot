@@ -7,6 +7,8 @@ pub mod flow;
 pub mod ipc;
 pub mod mock;
 pub mod queue;
+pub mod ui;
+pub mod update;
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
