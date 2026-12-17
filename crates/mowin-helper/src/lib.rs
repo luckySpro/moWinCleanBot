@@ -6,6 +6,18 @@
 //! - 挂起/恢复只针对急救候选列表中、且未被标记为「不触碰」的进程。
 //! - 每个动作执行前仍由 `SafetyPolicy` 再检查一遍（见 mowin-remedy）。
 
+#[cfg(windows)]
+pub mod pipe;
+
+/// 规则包与云端结果验签公钥：发行构建由 CI 通过环境变量注入正式公钥，开发构建使用开发密钥。
+pub const PUBKEY: &str = match option_env!("MOWIN_RULEPACK_PUBKEY") {
+    Some(k) => k,
+    None => "KaNH/BvgyVCHBgWWcnSfnGgf51jJ92xkLJJmjSNrdPI=",
+};
+
+/// 内置规则包。
+pub const BUILTIN_RULEPACK: &str = include_str!("../../../rules/builtin.dev.json");
+
 use mowin_core::boost::{self, Decision, ProcFacts, Selection};
 use mowin_core::engine::Assessment;
 use mowin_core::model::Finding;

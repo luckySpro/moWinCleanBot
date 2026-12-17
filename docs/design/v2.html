@@ -176,6 +176,29 @@ button.danger { background: var(--danger-bg); color: var(--danger); border-color
   .scanning { grid-template-columns: 1fr; }
   .win { height: auto; min-height: 720px; }
 }
+
+.boost { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 26px; align-items: center; padding: 18px 22px; border-radius: 22px;
+  background: radial-gradient(500px 300px at 15% 40%, var(--accent-glow), transparent 70%), var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.boost-bot .bot { max-width: 270px; margin: 0 auto; }
+.boost .big { font: 700 34px/1.2 "Noto Serif SC", serif; margin: 2px 0 14px; }
+.boost .big em { font-style: normal; color: var(--accent); font-size: 52px; font-variant-numeric: tabular-nums; }
+.meters { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+.meter { background: var(--inset); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.meter .lb { font-size: 12px; color: var(--text-3); }
+.meter .mv { display: flex; gap: 8px; align-items: baseline; }
+.meter .mv s { color: var(--text-3); font-size: 15px; }
+.meter .mv b { font-size: 26px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.meter .mb { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.meter .mb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+.meter .mb i.was { background: color-mix(in srgb, var(--danger) 45%, transparent); }
+.plist { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.next { margin-top: 14px; display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 4px 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.next .bar2 { grid-column: 2; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .next .bar2 b { display: block; height: 100%; background: var(--accent); }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); grid-row: 1 / 3; }
+.bot.done .seal-pop { opacity: 1; transform: rotate(-8deg); transform-origin: center; }
+.bot.done .spark { opacity: 1; }
+.bot.done .wing-l { transform: rotate(-24deg); } .bot.done .wing-r { transform: rotate(24deg); }
+@media (max-width: 860px) { .boost { grid-template-columns: 1fr; } .meters { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -184,6 +207,35 @@ button.danger { background: var(--danger-bg); color: var(--danger); border-color
     <div><h1>墨小净 · 界面 v2 效果图</h1><div class="muted">按类别聚合、整类开关、一键处理 · 默认深色 · 待你确认</div></div>
     <div style="display:flex;gap:8px"><button id="theme">浅色</button></div>
   </header>
+
+  <div class="frame-title"><h2>⓪ 打开即提速（核心亮点）</h2><span class="muted">双击 exe → 同意一次管理员权限 → 3 秒内自动挂起后台流氓进程，前后对比一目了然；深度体检在后台继续</span></div>
+  <div class="win" id="w0"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
+    <div class="body">
+      <div class="topbar"><div class="crumbs"><b>立即提速</b><span>· 打开后 2.8 秒完成</span></div><button class="ghost">⤓ 缩到悬浮</button></div>
+      <div class="content">
+        <div class="boost">
+          <div class="boost-bot"><div class="mount" data-state="done"></div></div>
+          <div class="boost-main">
+            <div class="muted">已经帮你提速</div>
+            <div class="big">挂起了 <em>11</em> 个后台流氓进程</div>
+            <div class="meters">
+              <div class="meter"><span class="lb">CPU</span><div class="mv"><s>87%</s><b>21%</b></div><div class="mb"><i style="width:87%" class="was"></i><i style="width:21%"></i></div></div>
+              <div class="meter"><span class="lb">内存</span><div class="mv"><s>92%</s><b>61%</b></div><div class="mb"><i style="width:92%" class="was"></i><i style="width:61%"></i></div></div>
+              <div class="meter"><span class="lb">磁盘</span><div class="mv"><s>100%</s><b>12%</b></div><div class="mb"><i style="width:100%" class="was"></i><i style="width:12%"></i></div></div>
+            </div>
+            <div class="plist"><span class="chip">PopNews.exe</span><span class="chip">run.exe</span><span class="chip">zhuomian_tq.exe</span><span class="chip">kx8_helper.exe</span><span class="chip">… 另 7 个</span><button class="ghost" style="padding:2px 8px;font-size:12px">查看 / 恢复</button></div>
+            <div class="muted" style="font-size:12.5px">只是暂停，不是结束：你正在用的软件、系统进程和安全软件都没动，点「恢复」立刻还原。</div>
+          </div>
+        </div>
+        <div class="next">
+          <div class="spin"></div>
+          <div><b>正在后台深度体检</b><div class="muted" style="font-size:12.5px">启动项、计划任务、服务、浏览器、已安装软件 · 约 30 秒，完成后自动出结果，你现在就可以去用电脑</div></div>
+          <div class="bar2"><b style="width:46%"></b></div>
+        </div>
+      </div>
+      <div class="dock"><div class="sum"><span>电脑已经变快了</span><span class="muted">关掉墨小净也不会恢复这些进程，重启电脑后才会恢复</span></div><div class="btns"><button class="ghost">全部恢复</button><button class="primary">查看体检结果</button></div></div>
+    </div>
+  </div>
 
   <div class="frame-title"><h2>① 体检结果：按类别聚合</h2><span class="muted">每类一张卡片，右上开关决定整类处理与否；点卡片打开详情</span></div>
   <div class="win" id="w1"><nav class="rail"><div class="logo"></div><a class="on" data-i="home" title="体检"></a><a data-i="hist" title="历史"></a><a data-i="shield" title="信任与隔离区"></a><span class="sp"></span><a data-i="gear" title="设置"></a></nav>
@@ -272,7 +324,7 @@ button.danger { background: var(--danger-bg); color: var(--danger); border-color
   </div>
 
   <div class="notes">
-    <div><b>流程变成三步</b>一键体检 → 看分类结果（整类开关）→ 一键处理。急救挂起在体检开始时自动完成，不再单独一步让你勾进程。</div>
+    <div><b>流程</b>双击打开 → 自动提速（不用点任何按钮）→ 后台体检 → 看分类结果（整类开关）→ 一键处理。提速永远是第一屏、第一件事。</div>
     <div><b>系统服务优化</b>只针对微软自带、家用场景用不到的服务（遥测、Xbox、传真、零售演示等），分「推荐 / 按需」两档；核心服务永远不碰，只改启动方式，可一键还原。</div>
     <div><b>捆绑推广软件</b>单独一类，给出卸载建议并调用软件自己的官方卸载程序；像 360 这类会和清理冲突的，在顶部用红色横幅专门提示。</div>
     <div><b>界面风格</b>窄图标导航 + 健康分圆环 + 卡片网格 + 底部固定操作条；毛玻璃与梅子青光晕，深浅色都按鉴色令牌取色。</div>

@@ -1,0 +1,257 @@
+# 系统服务优化：微软自带、家用场景多数用不到的服务。只改为「手动」启动（需要时系统仍可拉起），可一键还原。
+# recommended = 默认勾选；optional = 按需，默认不勾选。名单不得与 safety.rs 的 PROTECTED_SERVICES 重叠（有测试保证）。
+
+[[rule]]
+id = "R-OPT-DiagTrack"
+name = "已连接用户体验和遥测"
+reason_zh = "向微软发送诊断和使用数据，家用电脑用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:DiagTrack"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-dmwappushservice"
+name = "WAP 推送消息路由"
+reason_zh = "配合遥测服务上报数据"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:dmwappushservice"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-XblAuthManager"
+name = "Xbox Live 身份验证"
+reason_zh = "不玩 Xbox / Game Pass 用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:XblAuthManager"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-XblGameSave"
+name = "Xbox Live 游戏存档"
+reason_zh = "不玩 Xbox / Game Pass 用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:XblGameSave"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-XboxNetApiSvc"
+name = "Xbox Live 网络服务"
+reason_zh = "不玩 Xbox / Game Pass 用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:XboxNetApiSvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-XboxGipSvc"
+name = "Xbox 配件管理"
+reason_zh = "没有 Xbox 手柄用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:XboxGipSvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-Fax"
+name = "传真"
+reason_zh = "几乎没人再用传真"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:Fax"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-RetailDemo"
+name = "零售演示服务"
+reason_zh = "只用于商店里的样机"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:RetailDemo"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-MapsBroker"
+name = "已下载的地图管理器"
+reason_zh = "不用离线地图就用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:MapsBroker"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-WerSvc"
+name = "Windows 错误报告"
+reason_zh = "关闭后程序崩溃不再上报微软"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:WerSvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-WMPNetworkSvc"
+name = "Windows Media Player 网络共享"
+reason_zh = "不在局域网共享媒体就用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:WMPNetworkSvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-wisvc"
+name = "Windows 预览体验成员服务"
+reason_zh = "不参加 Insider 预览计划用不到"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = true
+tags = ["recommended"]
+[rule.match]
+kinds = ["service"]
+location = ["service:wisvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-SysMain"
+name = "SysMain（原 Superfetch）"
+reason_zh = "机械硬盘上常导致磁盘占用 100%；固态硬盘建议保留"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = false
+tags = ["optional"]
+[rule.match]
+kinds = ["service"]
+location = ["service:SysMain"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-WSearch"
+name = "Windows Search 索引"
+reason_zh = "关闭后开始菜单和文件搜索会变慢"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = false
+tags = ["optional"]
+[rule.match]
+kinds = ["service"]
+location = ["service:WSearch"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-Spooler"
+name = "打印后台处理程序"
+reason_zh = "没有打印机时才建议关闭"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = false
+tags = ["optional"]
+[rule.match]
+kinds = ["service"]
+location = ["service:Spooler"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-lfsvc"
+name = "地理位置服务"
+reason_zh = "天气、地图等需要定位的应用会受影响"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = false
+tags = ["optional"]
+[rule.match]
+kinds = ["service"]
+location = ["service:lfsvc"]
+[rule.match.extra]
+start_type = "^auto$"
+
+[[rule]]
+id = "R-OPT-PhoneSvc"
+name = "电话服务"
+reason_zh = "不用电脑打电话/连手机可关闭"
+verdict = "tweak"
+confidence = 1.0
+steps = [{ step = "set_manual" }]
+checked = false
+tags = ["optional"]
+[rule.match]
+kinds = ["service"]
+location = ["service:PhoneSvc"]
+[rule.match.extra]
+start_type = "^auto$"

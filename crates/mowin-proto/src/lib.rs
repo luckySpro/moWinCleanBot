@@ -318,6 +318,7 @@ pub fn accept(
         checked: verdict.checked_by_default() && !plan.is_empty(),
         plan,
         rejected,
+        tags: vec![],
     })
 }
 

@@ -283,7 +283,9 @@ impl SafetyPolicy {
                 }
             }
             Action::DisableTask { .. } => {}
-            Action::DisableService { name } | Action::DeleteService { name } => {
+            Action::DisableService { name }
+            | Action::DeleteService { name }
+            | Action::SetServiceManual { name } => {
                 if self.is_protected_service(name) {
                     return Err(SafetyViolation::ProtectedService(name.clone()));
                 }
@@ -293,6 +295,19 @@ impl SafetyPolicy {
                     return Err(SafetyViolation::ProtectedPath(
                         self.env.normalize_path(path),
                     ));
+                }
+            }
+            Action::RunUninstaller { key, .. } => {
+                let k = key.to_lowercase();
+                let ok = [
+                    r"hklm\software\microsoft\windows\currentversion\uninstall\",
+                    r"hklm\software\wow6432node\microsoft\windows\currentversion\uninstall\",
+                    r"hkcu\software\microsoft\windows\currentversion\uninstall\",
+                ]
+                .iter()
+                .any(|p| k.starts_with(p) && k.len() > p.len() && !k[p.len()..].contains('\\'));
+                if !ok {
+                    return Err(SafetyViolation::RegistryKeyNotAllowed(key.clone()));
                 }
             }
             Action::ResetBrowserSetting { .. }

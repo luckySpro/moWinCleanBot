@@ -125,6 +125,15 @@ fn focus_main(app: AppHandle) -> R<()> {
 }
 
 fn main() {
+    // 单文件发行：同一个 exe 以管理员身份带 --pipe 参数启动时，充当提权助手
+    #[cfg(windows)]
+    if std::env::args().any(|a| a == "--pipe") {
+        if let Err(e) = mowin_helper::pipe::run() {
+            eprintln!("{e:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let mut b = tauri::Builder::default();
     #[cfg(desktop)]
     {

@@ -1,5 +1,0 @@
-{
-  "bundle": {
-    "resources": { "../../target/release/mowin-helper.exe": "mowin-helper.exe" }
-  }
-}

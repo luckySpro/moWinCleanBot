@@ -298,6 +298,7 @@ pub fn scan_all(env: &PathEnv, sig: &mut SigCache, progress: Progress) -> Vec<Fi
             .unwrap_or_default(),
     );
     step("代理", registry::proxy());
+    step("已安装软件", registry::installed_programs(&lookup));
 
     for f in all.iter_mut() {
         if let Some(t) = f.target.clone() {

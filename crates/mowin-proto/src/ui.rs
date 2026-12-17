@@ -61,6 +61,8 @@ pub struct PlanItem {
     pub blocked: Vec<String>,
     pub checked: bool,
     pub protected: bool,
+    /// `conflict`：会拦截/还原修复的软件；`recommended` / `optional`：优化档位。
+    pub tags: Vec<String>,
 }
 
 pub fn category(k: ItemKind) -> &'static str {
@@ -72,6 +74,7 @@ pub fn category(k: ItemKind) -> &'static str {
         Service => "service",
         BrowserSetting | BrowserExtension | BrowserPolicy | Shortcut => "browser",
         Winlogon | AppInitDll | Ifeo | Proxy | Hosts | WmiSubscription => "system",
+        InstalledProgram => "software",
         #[allow(unreachable_patterns)]
         _ => "other",
     }
@@ -96,7 +99,11 @@ pub fn plan_items(findings: &[Finding], assessments: &[Assessment]) -> Vec<PlanI
             let f = findings.iter().find(|f| f.id == a.finding_id)?;
             Some(PlanItem {
                 id: a.finding_id.clone(),
-                category: category(f.kind),
+                category: if a.verdict == Verdict::Tweak {
+                    "optimize"
+                } else {
+                    category(f.kind)
+                },
                 name: f.name.clone(),
                 location: f.location.clone(),
                 target: f.target.clone(),
@@ -127,6 +134,7 @@ pub fn plan_items(findings: &[Finding], assessments: &[Assessment]) -> Vec<PlanI
                     .collect(),
                 checked: a.checked && !a.plan.is_empty(),
                 protected: matches!(a.source, Source::Protected) || !a.rejected.is_empty(),
+                tags: a.tags.clone(),
             })
         })
         .collect();
@@ -214,6 +222,7 @@ mod tests {
             plan,
             rejected: vec![],
             checked: v.checked_by_default(),
+            tags: vec![],
         };
         let a = vec![
             mk(

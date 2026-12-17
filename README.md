@@ -31,7 +31,7 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 | `crates/mowin-proto` | 云端求助协议、助手管道协议、界面 DTO、强制升级策略验签 |
 | `crates/mowin-win` | Windows 扫描与系统操作（进程挂起、注册表、服务、计划任务、浏览器、签名） |
 | `crates/mowin-remedy` | 修复执行器：备份、隔离区、撤销日志、还原点 |
-| `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求 |
+| `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求；发行时合并进主程序，同一个 exe 带 `--pipe` 参数以管理员身份运行 |
 | `crates/mowin-rulepack` | 规则包签名工具 |
 | `app/` | Tauri 2 + Vue 3 界面（普通权限），主窗口 + 悬浮窗 |
 
@@ -42,8 +42,7 @@ cargo test                       # 核心 crate（任意平台）
 cd app && npm ci && npm run dev  # 浏览器里看演示数据界面
 npm run build && npm run screenshots   # 重新生成 docs/screenshots
 # Windows：
-cargo build --release -p mowin-helper
-cd app && npx tauri build --config src-tauri/tauri.bundle.conf.json
+cd app && npx tauri build --no-bundle   # 产物 target/release/mocleanbot.exe，单文件免安装
 ```
 
 强制升级：发行时需要用 `npx tauri signer generate` 生成升级签名密钥，公钥填进 `app/src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，私钥放 CI secret `TAURI_SIGNING_PRIVATE_KEY`。未配置时安装包照常生成，但不带升级能力。

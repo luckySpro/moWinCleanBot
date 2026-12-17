@@ -32,6 +32,9 @@ pub struct Assessment {
     pub rejected: Vec<(Action, SafetyViolation)>,
     /// 修复方案中是否默认勾选。
     pub checked: bool,
+    /// 来自规则的标签（`conflict`、`recommended`、`optional`……）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl Assessment {
@@ -86,7 +89,30 @@ impl Engine {
             reason_zh: reason,
             plan,
             rejected,
+            tags: vec![],
         }
+    }
+
+    fn by_rule(&self, f: &Finding, r: &CompiledRule) -> Assessment {
+        let plan: Plan = r
+            .rule
+            .steps
+            .iter()
+            .filter_map(|s| resolve(*s, f).ok())
+            .collect();
+        let mut a = self.finish(
+            f,
+            r.rule.verdict,
+            r.rule.confidence,
+            Source::Rule(r.rule.id.clone()),
+            r.rule.reason_zh.clone(),
+            plan,
+        );
+        if let Some(c) = r.rule.checked {
+            a.checked = c && !a.plan.is_empty();
+        }
+        a.tags = r.rule.tags.clone();
+        a
     }
 
     pub fn assess(&self, f: &Finding) -> Assessment {
@@ -105,7 +131,18 @@ impl Engine {
                 }
             }
         }
-        // 2. 白名单
+        // 2. 优化与卸载建议：作用于微软自带服务、签名正常的软件，所以排在白名单之前
+        let env = &self.policy.env;
+        if let Some(r) = self
+            .rules
+            .iter()
+            .filter(|r| r.rule.verdict == Verdict::Tweak || f.kind == ItemKind::InstalledProgram)
+            .filter(|r| r.matches(f, env))
+            .max_by_key(|r| r.rule.verdict)
+        {
+            return self.by_rule(f, r);
+        }
+        // 3. 白名单
         if let Some(s) = f.signature.signer() {
             if self.pack.whitelist.trusts_signer(s) {
                 return self.finish(
@@ -130,30 +167,17 @@ impl Engine {
                 );
             }
         }
-        // 3. 规则：取判定最严重的命中
-        let env = &self.policy.env;
+        // 4. 规则：取判定最严重的命中（优化规则不参与威胁判定）
         if let Some(r) = self
             .rules
             .iter()
+            .filter(|r| r.rule.verdict != Verdict::Tweak)
             .filter(|r| r.matches(f, env))
             .max_by_key(|r| r.rule.verdict)
         {
-            let plan: Plan = r
-                .rule
-                .steps
-                .iter()
-                .filter_map(|s| resolve(*s, f).ok())
-                .collect();
-            return self.finish(
-                f,
-                r.rule.verdict,
-                r.rule.confidence,
-                Source::Rule(r.rule.id.clone()),
-                r.rule.reason_zh.clone(),
-                plan,
-            );
+            return self.by_rule(f, r);
         }
-        // 4. 启发式：判断是否需要云端
+        // 5. 启发式：判断是否需要云端
         let untrusted = matches!(f.signature, Signature::Unsigned | Signature::Invalid { .. });
         let writable = f
             .target
@@ -169,6 +193,7 @@ impl Engine {
             | ItemKind::RootCert
             | ItemKind::Ifeo
             | ItemKind::AppInitDll => true,
+            ItemKind::InstalledProgram => false,
             _ => untrusted || writable || f.signature == Signature::Unknown,
         };
         if needs_cloud {
@@ -226,6 +251,8 @@ mod tests {
                         ..Default::default()
                     },
                     steps: vec![Step::RemoveEntry, Step::QuarantineTarget],
+                    checked: None,
+                    tags: vec![],
                 },
                 Rule {
                     id: "R-PROC-1".into(),
@@ -242,6 +269,8 @@ mod tests {
                         ..Default::default()
                     },
                     steps: vec![Step::KillProcess, Step::QuarantineTarget],
+                    checked: None,
+                    tags: vec![],
                 },
             ],
         };

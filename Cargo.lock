@@ -1938,6 +1938,7 @@ dependencies = [
  "base64 0.22.1",
  "minisign-verify 0.2.5",
  "mowin-core",
+ "mowin-helper",
  "mowin-proto",
  "reqwest 0.12.28",
  "semver",

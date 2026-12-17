@@ -45,6 +45,8 @@ pub trait SystemOps {
     fn service_start_type(&self, name: &str) -> OpResult<u32>;
     fn service_set_start_type(&mut self, name: &str, start: u32) -> OpResult<()>;
     fn service_stop(&mut self, name: &str) -> OpResult<()>;
+    /// 启动软件自己登记的卸载程序（不等待结束）。
+    fn run_uninstaller(&mut self, key: &str) -> OpResult<()>;
 
     fn read_file(&self, path: &str) -> OpResult<Vec<u8>>;
     /// 原子写入（同目录临时文件 + 替换）。
@@ -178,6 +180,20 @@ impl<S: SystemOps> Executor<'_, S> {
                 Undo::ServiceStart {
                     name: name.clone(),
                     start,
+                }
+            }
+            Action::SetServiceManual { name } => {
+                let start = ops.service_start_type(name)?;
+                ops.service_set_start_type(name, 3)?;
+                Undo::ServiceStart {
+                    name: name.clone(),
+                    start,
+                }
+            }
+            Action::RunUninstaller { key, .. } => {
+                ops.run_uninstaller(key)?;
+                Undo::Irreversible {
+                    note: "已打开官方卸载程序；卸载后如需恢复请重新安装该软件".into(),
                 }
             }
             Action::QuarantineFile {

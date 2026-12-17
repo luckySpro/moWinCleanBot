@@ -36,13 +36,12 @@ jobs:
         shell: bash
         run: |
           cargo test --locked --workspace
-          cargo build --locked --release -p mowin-helper
-          cd app && npm ci && npx tauri build --config src-tauri/tauri.bundle.conf.json
+          cd app && npm ci && npx tauri build --no-bundle
       - name: 整理附件
         shell: bash
         run: |
           mkdir dist-release
-          cp target/release/bundle/nsis/*.exe "dist-release/moCleanBot_${{ inputs.version }}_x64-setup.exe"
+          cp target/release/mocleanbot.exe "dist-release/moCleanBot_${{ inputs.version }}_x64.exe"
           cd dist-release && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: 发布
         shell: bash
