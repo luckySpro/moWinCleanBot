@@ -1,0 +1,135 @@
+//! 从命令行中解析出真正被执行的文件路径（纯函数，可测试）。
+
+/// 展开 `%VAR%`，变量由 `lookup` 提供（不区分大小写）。
+pub fn expand_env(s: &str, lookup: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) if end > 0 => {
+                let name = &after[..end];
+                match lookup(name) {
+                    Some(v) => out.push_str(&v),
+                    None => {
+                        out.push('%');
+                        out.push_str(name);
+                        out.push('%');
+                    }
+                }
+                rest = &after[end + 1..];
+            }
+            _ => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+const HOSTS: &[&str] = &[
+    "rundll32.exe",
+    "regsvr32.exe",
+    "mshta.exe",
+    "wscript.exe",
+    "cscript.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "cmd.exe",
+];
+
+/// 提取命令行中的可执行文件；如果是 rundll32/wscript 等宿主程序，返回它加载的脚本或 DLL。
+pub fn target_of(cmd: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let cmd = expand_env(cmd.trim(), lookup);
+    let cmd = cmd.strip_prefix(r"\??\").unwrap_or(&cmd).to_string();
+    let (exe, args) = if let Some(rest) = cmd.strip_prefix('"') {
+        let end = rest.find('"')?;
+        (rest[..end].to_string(), rest[end + 1..].trim().to_string())
+    } else {
+        let lower = cmd.to_ascii_lowercase();
+        // 无引号且含空格的路径：取到第一个可执行扩展名为止
+        let cut = [".exe", ".com", ".bat", ".cmd", ".dll", ".scr"]
+            .iter()
+            .filter_map(|ext| lower.find(ext).map(|i| i + ext.len()))
+            .min()
+            .unwrap_or_else(|| cmd.find(' ').unwrap_or(cmd.len()));
+        (cmd[..cut].to_string(), cmd[cut..].trim().to_string())
+    };
+    let exe_name = exe.rsplit('\\').next().unwrap_or(&exe).to_ascii_lowercase();
+    if HOSTS.contains(&exe_name.as_str()) && !args.is_empty() {
+        // rundll32 "C:\x\a.dll",Entry  /  wscript "C:\x\a.vbs"  /  regsvr32 /s C:\x\a.dll
+        let first = args
+            .split_whitespace()
+            .find(|a| !a.starts_with('/') && !a.starts_with('-'))?;
+        let first = if let Some(r) = args.strip_prefix('"') {
+            r.split('"').next()?
+        } else {
+            first
+        };
+        let path = first.split(',').next()?.trim_matches('"');
+        if path.contains('\\') {
+            return Some(path.to_string());
+        }
+    }
+    Some(exe)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env(name: &str) -> Option<String> {
+        match name.to_ascii_uppercase().as_str() {
+            "APPDATA" => Some(r"C:\Users\u\AppData\Roaming".into()),
+            "SYSTEMROOT" => Some(r"C:\Windows".into()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn expands() {
+        assert_eq!(
+            expand_env(r"%APPDATA%\x %NOPE% 100%", &env),
+            r"C:\Users\u\AppData\Roaming\x %NOPE% 100%"
+        );
+    }
+
+    #[test]
+    fn targets() {
+        assert_eq!(
+            target_of(r#""C:\Program Files\A B\a.exe" -x"#, &env).unwrap(),
+            r"C:\Program Files\A B\a.exe"
+        );
+        assert_eq!(
+            target_of(r"C:\Program Files\A B\a.exe -x", &env).unwrap(),
+            r"C:\Program Files\A B\a.exe"
+        );
+        assert_eq!(
+            target_of(r"%APPDATA%\kx8\run.exe", &env).unwrap(),
+            r"C:\Users\u\AppData\Roaming\kx8\run.exe"
+        );
+        assert_eq!(
+            target_of(r#"rundll32.exe "C:\x\evil.dll",Start"#, &env).unwrap(),
+            r"C:\x\evil.dll"
+        );
+        assert_eq!(
+            target_of(
+                r"%SystemRoot%\system32\rundll32.exe C:\x\evil.dll,Start",
+                &env
+            )
+            .unwrap(),
+            r"C:\x\evil.dll"
+        );
+        assert_eq!(
+            target_of(r"wscript.exe //B C:\x\a.vbs", &env).unwrap(),
+            r"C:\x\a.vbs"
+        );
+        assert_eq!(
+            target_of(r"\??\C:\Windows\x.sys", &env).unwrap(),
+            r"C:\Windows\x.sys"
+        );
+    }
+}

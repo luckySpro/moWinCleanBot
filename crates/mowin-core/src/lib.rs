@@ -9,6 +9,7 @@
 //! - [`rulepack`]：ed25519 签名规则包
 
 pub mod action;
+pub mod boost;
 pub mod engine;
 mod glob;
 pub mod model;
