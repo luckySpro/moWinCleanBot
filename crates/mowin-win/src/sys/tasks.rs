@@ -1,6 +1,6 @@
 //! 计划任务：从 `%SystemRoot%\System32\Tasks` 读取 XML；修改通过系统自带的 schtasks.exe（固定路径 + 参数数组，不经过 shell）。
 
-use crate::cmdline::target_of;
+use crate::cmdline::system_target_of;
 use crate::tasks::{decode, parse};
 use mowin_core::model::{Finding, ItemKind};
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ fn walk(dir: &Path, root: &Path, lookup: &dyn Fn(&str) -> Option<String>, out: &
                 Some(a) => format!("\"{cmd}\" {a}"),
                 None => format!("\"{cmd}\""),
             };
-            f.target = target_of(&full, lookup);
+            f.target = system_target_of(&full, lookup);
             f.command_line = Some(full);
         }
         f.extra.insert("trigger".into(), info.trigger.clone());

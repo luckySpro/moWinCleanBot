@@ -108,14 +108,13 @@ pub async fn check(app: &AppHandle) -> Status {
             return s;
         }
     }
+    // 配了公钥的版本只认已签名的策略，验不过就如实报失败，不拿未签名的发布列表顶替
+    if !key.is_empty() {
+        return Status::Unknown { reason: last_err };
+    }
     match fetch(&client, RELEASES_API, RELEASES_LIMIT).await {
         Ok(b) => from_releases(&current, &b),
-        Err(e) => {
-            if key.is_empty() {
-                last_err = e;
-            }
-            Status::Unknown { reason: last_err }
-        }
+        Err(reason) => Status::Unknown { reason },
     }
 }
 

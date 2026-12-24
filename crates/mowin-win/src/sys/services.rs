@@ -1,7 +1,7 @@
 //! 服务：从注册表枚举（比 SCM 更全，能看到 ServiceDll），通过 SCM 修改。
 
 use super::wide;
-use crate::cmdline::target_of;
+use crate::cmdline::system_target_of;
 use mowin_core::model::{Finding, ItemKind};
 use windows::core::PCWSTR;
 use windows::Win32::System::Services::*;
@@ -57,8 +57,8 @@ pub fn scan(lookup: &dyn Fn(&str) -> Option<String>) -> Vec<Finding> {
         f.command_line = Some(image.clone());
         f.target = dll
             .as_deref()
-            .and_then(|d| target_of(d, lookup))
-            .or_else(|| target_of(&image, lookup));
+            .and_then(|d| system_target_of(d, lookup))
+            .or_else(|| system_target_of(&image, lookup));
         f.extra.insert("service_name".into(), name.clone());
         f.extra
             .insert("start_type".into(), start_name(start).into());

@@ -86,6 +86,10 @@ fn decide(p: &ProcFacts, wl: &Whitelist, policy: &SafetyPolicy) -> (Decision, &'
     if p.is_service {
         return (Decision::Ask, "已签名的系统服务，挂起可能影响网络或外设");
     }
+    if p.signature == Signature::Unknown {
+        // 没能查到签名（文件被占用、已删除等）时不自动冻住，以免误伤
+        return (Decision::Ask, "没能核实签名，由你决定");
+    }
     // 有正规签名的后台软件（托盘里的聊天软件、输入法、网盘……）不自动冻住，列出来让用户点
     (Decision::Ask, "有签名的后台软件，可能是你自己装的")
 }
