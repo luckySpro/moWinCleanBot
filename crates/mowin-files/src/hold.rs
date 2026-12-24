@@ -195,6 +195,9 @@ impl Hold {
             let g = by_id
                 .get(p.group.as_str())
                 .ok_or("结果已过期，请重新查找")?;
+            if g.kind == Kind::Name {
+                return Err("只是同名的文件内容不同，不能批量移走".into());
+            }
             let known = |x: &String| g.files.iter().find(|f| f.path == *x);
             if known(&p.keep).is_none() || p.remove.contains(&p.keep) {
                 return Err("选择的文件不在查找结果里，请重新查找".into());

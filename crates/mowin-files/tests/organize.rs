@@ -4,7 +4,6 @@ use mowin_files::{scan::scan, Group, Hint, Kind, Report};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime};
 
 struct Box_ {
@@ -21,6 +20,7 @@ fn sandbox() -> Box_ {
     // 系统临时目录在 AppData 下或以点开头，会被当成系统位置拒绝，所以放在 target 里
     let root = t.path().join("user");
     fs::create_dir_all(&root).unwrap();
+    let root = mowin_files::walk::resolve(&root);
     Box_ {
         root,
         hold: Hold::new(t.path().join("data")),
@@ -57,7 +57,7 @@ impl Box_ {
         scan(
             std::slice::from_ref(&self.root),
             &places,
-            &AtomicBool::new(false),
+            &|| false,
             &mut |_| {},
         )
     }
@@ -255,9 +255,11 @@ fn same_name_different_content_is_only_reported() {
     b.put("b/活动海报.png", b"twoo", 2);
     b.put("a/IMG_0001.jpg", b"one1", 1);
     b.put("b/IMG_0001.jpg", b"two22", 2);
-    let r = b.scan();
+    let mut r = b.scan();
     assert_eq!(r.groups.len(), 1, "相机编号同名不提示");
     assert_eq!(r.groups[0].kind, Kind::Name);
+    let p = pick(&r.groups[0]);
+    assert!(b.hold.apply(&mut r, Mode::Hold, &[p]).is_err());
     assert!(r.groups[0].files.iter().all(|f| !f.suggested));
 }
 
@@ -308,4 +310,28 @@ fn purge_deletes_only_held_files_and_interrupted_move_can_be_undone() {
     assert!(!Path::new(&s.entries[0].stored).exists());
     assert!(b.root.join("Documents/视频.mp4").exists());
     assert!(!Path::new(&b.hold.undo(&s.id, None).unwrap().entries[0].original).exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn linked_roots_are_resolved_before_the_folder_check() {
+    let b = sandbox();
+    b.put("node_modules/x/a图.png", b"same", 1);
+    b.put("node_modules/y/a图.png", b"same", 1);
+    b.put("真实/a图.png", b"same", 1);
+    b.put("真实/b图.png", b"same", 1);
+    let link = |to: &str, name: &str| {
+        let l = b.root.join(name);
+        std::os::unix::fs::symlink(b.root.join(to), &l).unwrap();
+        l
+    };
+    let roots = [link("node_modules", "l1"), link("真实", "l2")];
+    assert!(!mowin_files::walk::root_allowed(&roots[0]));
+    let places = Places {
+        desktop: vec![],
+        downloads: vec![],
+    };
+    let r = scan(&roots, &places, &|| false, &mut |_| {});
+    assert_eq!(r.files, 2);
+    assert!(r.groups[0].files.iter().all(|f| f.dir.ends_with("真实")));
 }

@@ -33,15 +33,17 @@ export interface FilesApi {
 
 async function tauriFiles(): Promise<FilesApi> {
   const { invoke, Channel } = await import('@tauri-apps/api/core')
+  let token = 0
   return {
     roots: () => invoke('files_roots'),
     pick: () => invoke('files_pick'),
     async scan(roots, cb) {
+      token = Date.now()
       const ch = new Channel<Progress>()
       ch.onmessage = cb
-      return invoke('files_scan', { roots, onProgress: ch })
+      return invoke('files_scan', { roots, token, onProgress: ch })
     },
-    cancel: () => invoke('files_cancel'),
+    cancel: () => invoke('files_cancel', { token }),
     apply: (mode, picks) => invoke('files_apply', { mode, picks }),
     sessions: () => invoke('files_sessions'),
     undo: (id, index) => invoke('files_undo', { id, index: index ?? null }),

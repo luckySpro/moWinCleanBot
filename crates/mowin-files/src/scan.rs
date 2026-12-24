@@ -1,7 +1,7 @@
 //! 归组：先找内容完全相同的，再在「内容各不相同」的代表里找多版本和同名。
 
 use crate::names::{self, Parsed};
-use crate::walk::{self, Entry, Places};
+use crate::walk::{self, Cancel, Entry, Places};
 use crate::{similar, FileItem, Group, Hint, Kind, Origin, Progress, Report, Stage};
 use sha2::{Digest, Sha256};
 use std::cmp::Reverse;
@@ -9,7 +9,6 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 const SAMPLE: u64 = 16 * 1024;
@@ -37,16 +36,12 @@ fn sample_hash(e: &Entry) -> std::io::Result<Digest32> {
     Ok(h.finalize().into())
 }
 
-fn full_hash(
-    p: &Path,
-    cancel: &AtomicBool,
-    mut read: impl FnMut(u64),
-) -> std::io::Result<Digest32> {
+fn full_hash(p: &Path, cancel: Cancel, mut read: impl FnMut(u64)) -> std::io::Result<Digest32> {
     let mut f = File::open(p)?;
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        if cancel.load(Ordering::Relaxed) {
+        if cancel() {
             return Err(std::io::ErrorKind::Interrupted.into());
         }
         let n = f.read(&mut buf)?;
@@ -91,7 +86,7 @@ fn keep_rank(e: &Entry, p: &Parsed) -> impl Ord {
 pub fn scan(
     roots: &[PathBuf],
     places: &Places,
-    cancel: &AtomicBool,
+    cancel: Cancel,
     progress: &mut dyn FnMut(Progress),
 ) -> Report {
     let t0 = Instant::now();
@@ -158,7 +153,7 @@ pub fn scan(
         percent: 0,
     });
     let unique: Vec<usize> = (0..files.len()).filter(|i| !dropped.contains(i)).collect();
-    if !cancel.load(Ordering::Relaxed) {
+    if !cancel() {
         let used = versions(
             &files,
             &parsed,
@@ -184,7 +179,7 @@ pub fn scan(
     for (i, g) in report.groups.iter_mut().enumerate() {
         g.id = format!("g{i}");
     }
-    report.cancelled = cancel.load(Ordering::Relaxed);
+    report.cancelled = cancel();
     report.ms = t0.elapsed().as_millis() as u64;
     report
 }
@@ -192,7 +187,7 @@ pub fn scan(
 /// 大小 → 抽样 → 全文，逐级缩小，绝大多数文件只需看大小。
 fn identical_sets(
     files: &[Entry],
-    cancel: &AtomicBool,
+    cancel: Cancel,
     unreadable: &mut u64,
     dropped: &mut HashSet<usize>,
     progress: &mut dyn FnMut(u32),
@@ -210,7 +205,7 @@ fn identical_sets(
     for (size, idx) in by_size {
         let mut by_sample: HashMap<Digest32, Vec<usize>> = HashMap::new();
         for i in idx {
-            if cancel.load(Ordering::Relaxed) {
+            if cancel() {
                 return sets;
             }
             match sample_hash(&files[i]) {
@@ -226,7 +221,7 @@ fn identical_sets(
             }
         }
         for v in by_sample.into_values() {
-            let v = drop_hard_links(files, v, dropped);
+            let v = drop_hard_links(files, v, unreadable, dropped);
             if v.len() < 2 {
                 continue;
             }
@@ -254,7 +249,7 @@ fn identical_sets(
             });
             match r {
                 Ok(h) => by_hash.entry(h).or_default().push(i),
-                Err(_) if cancel.load(Ordering::Relaxed) => return sets,
+                Err(_) if cancel() => return sets,
                 Err(_) => {
                     *unreadable += 1;
                     dropped.insert(i);
@@ -267,27 +262,37 @@ fn identical_sets(
 }
 
 /// 硬链接是同一份数据的两个名字，不占双份空间，移走也不省地方。
-fn drop_hard_links(files: &[Entry], v: Vec<usize>, dropped: &mut HashSet<usize>) -> Vec<usize> {
+fn drop_hard_links(
+    files: &[Entry],
+    mut v: Vec<usize>,
+    unreadable: &mut u64,
+    dropped: &mut HashSet<usize>,
+) -> Vec<usize> {
     if v.len() < 2 {
         return v;
     }
     let mut seen = HashSet::new();
-    v.into_iter()
-        .filter(|&i| {
-            let first = same_file::Handle::from_path(&files[i].path).is_ok_and(|h| seen.insert(h));
-            if !first {
-                dropped.insert(i);
+    v.retain(|&i| {
+        let keep = match same_file::Handle::from_path(&files[i].path) {
+            Ok(h) => seen.insert(h),
+            Err(_) => {
+                *unreadable += 1;
+                false
             }
-            first
-        })
-        .collect()
+        };
+        if !keep {
+            dropped.insert(i);
+        }
+        keep
+    });
+    v
 }
 
 fn versions(
     files: &[Entry],
     parsed: &[Parsed],
     unique: &[usize],
-    cancel: &AtomicBool,
+    cancel: Cancel,
     groups: &mut Vec<Group>,
     progress: &mut dyn FnMut(u32),
 ) -> HashSet<usize> {
@@ -306,7 +311,7 @@ fn versions(
     let total = by_key.len();
     let mut used = HashSet::new();
     for (n, mut v) in by_key.into_values().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
+        if cancel() {
             break;
         }
         if n % 8 == 0 {

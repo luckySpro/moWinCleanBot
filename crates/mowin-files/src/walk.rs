@@ -5,7 +5,6 @@ use crate::hold::{ARCHIVE_DIR, HOLD_DIR};
 use crate::Origin;
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::UNIX_EPOCH;
 
 #[derive(Debug, Clone)]
@@ -140,13 +139,32 @@ fn skip_dir(name: &str) -> bool {
         || SKIP_DIRS.contains(&n.as_str())
 }
 
-/// 用户选的根目录本身在系统或软件目录里时拒绝扫描。
+/// 解开目录联接，得到真实位置：既防止绕过系统目录检查，也让暂存区落在文件真正所在的磁盘。
+pub fn resolve(p: &Path) -> PathBuf {
+    let Ok(real) = std::fs::canonicalize(p) else {
+        return p.to_path_buf();
+    };
+    // Windows 返回 \\?\ 开头的形式，还原成普通写法
+    let s = real.to_string_lossy();
+    if let Some(unc) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{unc}"))
+    } else if let Some(plain) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(plain)
+    } else {
+        real
+    }
+}
+
+/// 用户选的根目录实际在系统或软件目录里时拒绝扫描。
 pub fn root_allowed(root: &Path) -> bool {
-    !root.components().any(|c| match c {
+    !resolve(root).components().any(|c| match c {
         std::path::Component::Normal(n) => skip_dir(&n.to_string_lossy()),
         _ => false,
     })
 }
+
+/// 返回真表示用户要求停止。
+pub type Cancel<'a> = &'a dyn Fn() -> bool;
 
 pub struct Places {
     pub desktop: Vec<PathBuf>,
@@ -156,10 +174,15 @@ pub struct Places {
 pub fn walk(
     roots: &[PathBuf],
     places: &Places,
-    cancel: &AtomicBool,
+    cancel: Cancel,
     mut on_dir: impl FnMut(u64),
 ) -> Walked {
     let mut out = Walked::default();
+    let roots: Vec<PathBuf> = roots.iter().map(|r| resolve(r)).collect();
+    let places = &Places {
+        desktop: places.desktop.iter().map(|p| resolve(p)).collect(),
+        downloads: places.downloads.iter().map(|p| resolve(p)).collect(),
+    };
     // 去掉被其他根目录包含的根，避免同一个文件被当成两份
     let mut stack: Vec<(PathBuf, bool)> = vec![];
     for (i, r) in roots.iter().enumerate() {
@@ -172,7 +195,7 @@ pub fn walk(
         }
     }
     while let Some((dir, is_root)) = stack.pop() {
-        if cancel.load(Ordering::Relaxed) {
+        if cancel() {
             break;
         }
         let Ok(rd) = std::fs::read_dir(&dir) else {

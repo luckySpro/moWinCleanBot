@@ -98,12 +98,13 @@ function changed(s: FileSession) { fs.last = s }
           <span class="muted small">{{ g.files.length }} · {{ size(extra(g)) }}</span>
         </header>
         <p v-for="h in g.hints" :key="h" class="hint">{{ ft(`h_${h}`) }}</p>
-        <div v-for="(f, i) in g.files" :key="f.path" class="row" :class="{ kept: f.path === g.keep, out: g.picked.has(f.path) }">
-          <span v-if="f.path === g.keep" class="k" :title="ft('keep')">✓</span>
+        <div v-for="(f, i) in g.files" :key="f.path" class="row" :class="{ out: g.picked.has(f.path) }">
+          <span v-if="g.kind === 'name'" class="k muted">·</span>
+          <span v-else-if="f.path === g.keep" class="k" :title="ft('keep')">✓</span>
           <input v-else type="checkbox" :checked="g.picked.has(f.path)" :aria-label="ft('select', { f: f.path })" @change="toggle(g, f.path)">
           <div class="info">
             <div class="n">{{ f.name }}
-              <span v-if="f.path === g.keep" class="tag t-lo">{{ ft('keep') }}</span>
+              <span v-if="g.kind !== 'name' && f.path === g.keep" class="tag t-lo">{{ ft('keep') }}</span>
               <span v-if="g.kind === 'version' && i === 0" class="tag t-info">{{ ft('newest') }}</span>
               <span v-for="m in tags(g, f)" :key="m" class="tag plain">{{ m }}</span>
               <span v-if="f.origin !== 'folder'" class="tag" :class="f.origin === 'chat' ? 't-mid' : 'plain'" :title="f.origin === 'chat' ? ft('chatTip') : undefined">{{ ft(`o_${f.origin}`) }}</span>
@@ -113,7 +114,7 @@ function changed(s: FileSession) { fs.last = s }
             <div v-if="f.origin === 'chat' && g.picked.has(f.path)" class="small warn">{{ ft('chatTip') }}</div>
           </div>
           <div class="ra">
-            <button v-if="f.path !== g.keep" class="ghost mini" @click="setKeep(g, f.path)">{{ ft('keepThis') }}</button>
+            <button v-if="g.kind !== 'name' && f.path !== g.keep" class="ghost mini" @click="setKeep(g, f.path)">{{ ft('keepThis') }}</button>
             <button class="ghost mini" @click="reveal(f.path)">{{ ft('open') }}</button>
           </div>
         </div>

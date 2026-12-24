@@ -5,7 +5,7 @@ use mowin_files::walk::{root_allowed, Places};
 use mowin_files::{scan, Progress, Report};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -16,7 +16,10 @@ type R<T> = Result<T, String>;
 pub struct FilesState {
     /// 上次查找的结果：移走和「打开位置」只接受这里面的路径
     report: Mutex<Report>,
-    cancel: AtomicBool,
+    /// 要停止的那次查找的编号；带编号可避免停止请求早到时丢失、晚到时误停下一次
+    cancel: AtomicU64,
+    /// 移动、撤销、清空、读记录互斥：移动到一半时读日志会误判还没移的文件
+    journal: Mutex<()>,
 }
 
 #[derive(Serialize)]
@@ -70,32 +73,37 @@ pub async fn files_pick() -> R<Option<String>> {
 pub async fn files_scan(
     app: AppHandle,
     roots: Vec<String>,
+    token: u64,
     on_progress: Channel<Progress>,
 ) -> R<Report> {
     super::blocking(move || {
         let st = app.state::<FilesState>();
         // 全程持锁：查找期间不会有另一次查找或移动
         let mut g = st.report.lock().map_err(|_| "内部状态损坏")?;
-        st.cancel.store(false, Ordering::Relaxed);
         let p = app.path();
         let places = Places {
             desktop: p.desktop_dir().into_iter().collect(),
             downloads: p.download_dir().into_iter().collect(),
         };
         let roots: Vec<PathBuf> = roots.into_iter().map(PathBuf::from).collect();
-        *g = scan::scan(&roots, &places, &st.cancel, &mut |x| {
-            let _ = on_progress.send(x);
-        });
+        *g = scan::scan(
+            &roots,
+            &places,
+            &|| st.cancel.load(Ordering::Relaxed) == token,
+            &mut |x| {
+                let _ = on_progress.send(x);
+            },
+        );
         Ok(g.clone())
     })
     .await
 }
 
 #[tauri::command]
-pub fn files_cancel(app: AppHandle) {
+pub fn files_cancel(app: AppHandle, token: u64) {
     app.state::<FilesState>()
         .cancel
-        .store(true, Ordering::Relaxed);
+        .store(token, Ordering::Relaxed);
 }
 
 #[tauri::command]
@@ -103,6 +111,7 @@ pub async fn files_apply(app: AppHandle, mode: Mode, picks: Vec<Pick>) -> R<Sess
     super::blocking(move || {
         let st = app.state::<FilesState>();
         let mut g = st.report.lock().map_err(|_| "内部状态损坏")?;
+        let _j = st.journal.lock().map_err(|_| "内部状态损坏")?;
         hold(&app)?.apply(&mut g, mode, &picks)
     })
     .await
@@ -110,17 +119,32 @@ pub async fn files_apply(app: AppHandle, mode: Mode, picks: Vec<Pick>) -> R<Sess
 
 #[tauri::command]
 pub async fn files_sessions(app: AppHandle) -> R<Vec<Session>> {
-    super::blocking(move || Ok(hold(&app)?.sessions())).await
+    super::blocking(move || {
+        let st = app.state::<FilesState>();
+        let _j = st.journal.lock().map_err(|_| "内部状态损坏")?;
+        Ok(hold(&app)?.sessions())
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn files_undo(app: AppHandle, id: String, index: Option<usize>) -> R<Session> {
-    super::blocking(move || hold(&app)?.undo(&id, index)).await
+    super::blocking(move || {
+        let st = app.state::<FilesState>();
+        let _j = st.journal.lock().map_err(|_| "内部状态损坏")?;
+        hold(&app)?.undo(&id, index)
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn files_purge(app: AppHandle, id: String) -> R<Session> {
-    super::blocking(move || hold(&app)?.purge(&id)).await
+    super::blocking(move || {
+        let st = app.state::<FilesState>();
+        let _j = st.journal.lock().map_err(|_| "内部状态损坏")?;
+        hold(&app)?.purge(&id)
+    })
+    .await
 }
 
 #[tauri::command]
