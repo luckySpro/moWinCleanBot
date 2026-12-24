@@ -68,6 +68,28 @@ for (const theme of ['dark', 'light']) {
   await shot(p, 'app-start-dark')
   await p.context().close()
 }
+for (const [theme, w, h, tag] of [['dark', 1180, 760, 'dark'], ['light', 1180, 760, 'light'], ['dark', 420, 860, 'narrow-dark']]) { // 文件整理
+  const p = await page(w, h, theme, '&noboost&tab=files')
+  await p.getByText('查找范围').waitFor(); await sleep(150)
+  if (tag === 'dark') await shot(p, 'app-files-start-dark')
+  await click(p, '开始查找')
+  await p.getByRole('tab').first().waitFor(); await sleep(150)
+  await shot(p, `app-files-same-${tag}`)
+  if (tag === 'dark') {
+    await p.getByRole('tab', { name: /多个版本/ }).click()
+    await click(p, '较旧版本'); await sleep(150)
+    await shot(p, 'app-files-version-dark')
+    await click(p, '收进「旧版本」文件夹')
+    await p.getByRole('status').waitFor()
+    await p.getByRole('tab', { name: /内容相同/ }).click()
+    await click(p, '移到暂存区')
+    await p.getByText('释放空间').first().waitFor(); await sleep(150)
+    await shot(p, 'app-files-done-dark')
+    await click(p, '历史'); await sleep(150)
+    await shot(p, 'app-files-history-dark')
+  }
+  await p.context().close()
+}
 { // 窄屏
   const p = await page(420, 860, 'dark')
   await p.getByText('深度体检完成').waitFor(); await sleep(200)

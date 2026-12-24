@@ -44,7 +44,7 @@ jobs:
       - name: 构建客户端单文件 exe
         shell: bash
         run: |
-          cargo test --locked -p mowin-core -p mowin-proto -p mowin-win -p mowin-remedy -p mowin-helper
+          cargo test --locked -p mowin-core -p mowin-proto -p mowin-win -p mowin-remedy -p mowin-helper -p mowin-files
           cd app && npm ci && npx tauri build --no-bundle
           mkdir -p ../out && cp ../target/release/mocleanbot.exe "../out/moCleanBot_${{ inputs.version }}_x64.exe"
       - uses: actions/upload-artifact@v4

@@ -6,6 +6,7 @@ members = [
   "crates/mowin-win",
   "crates/mowin-remedy",
   "crates/mowin-helper",
+  "crates/mowin-files",
   "crates/mowin-rulepack",
   "server",
   "app/src-tauri",
@@ -17,6 +18,7 @@ default-members = [
   "crates/mowin-win",
   "crates/mowin-remedy",
   "crates/mowin-helper",
+  "crates/mowin-files",
   "crates/mowin-rulepack",
   "server",
 ]
@@ -47,6 +49,7 @@ mowin-core = { path = "crates/mowin-core" }
 mowin-win = { path = "crates/mowin-win" }
 mowin-remedy = { path = "crates/mowin-remedy" }
 mowin-proto = { path = "crates/mowin-proto" }
+mowin-files = { path = "crates/mowin-files" }
 
 [profile.release]
 lto = true

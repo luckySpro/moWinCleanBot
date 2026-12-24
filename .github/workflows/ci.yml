@@ -23,8 +23,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked -p mowin-core -p mowin-proto -p mowin-rulepack -p mowin-win -p mowin-remedy -p mowin-helper --all-targets -- -D warnings
-      - run: cargo test --locked -p mowin-core -p mowin-proto -p mowin-rulepack -p mowin-win -p mowin-remedy -p mowin-helper
+      - run: cargo clippy --locked -p mowin-core -p mowin-proto -p mowin-rulepack -p mowin-win -p mowin-remedy -p mowin-helper -p mowin-files --all-targets -- -D warnings
+      - run: cargo test --locked -p mowin-core -p mowin-proto -p mowin-rulepack -p mowin-win -p mowin-remedy -p mowin-helper -p mowin-files
       - name: 内置规则包与源文件一致
         run: |
           cargo run -q -p mowin-rulepack -- build rules check rules/check.json --dev

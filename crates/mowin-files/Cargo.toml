@@ -1,0 +1,22 @@
+[package]
+name = "mowin-files"
+description = "墨小净文件整理：内容相同、多版本、同名文件的查找，以及可撤销的移走 / 归档。只需普通权限，全部在本机完成。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+regex.workspace = true
+time.workspace = true
+uuid.workspace = true
+same-file = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
