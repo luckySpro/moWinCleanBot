@@ -47,7 +47,7 @@ pub async fn files_roots(app: AppHandle) -> Vec<Root> {
     ]
     .into_iter()
     .filter_map(|(kind, d)| Some((kind, d.ok()?)))
-    .filter(|(_, d)| d.is_dir())
+    .filter(|(_, d)| d.is_dir() && root_allowed(d))
     .map(|(kind, d)| Root {
         path: d.to_string_lossy().into_owned(),
         kind,

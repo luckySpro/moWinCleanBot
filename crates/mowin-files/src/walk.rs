@@ -139,6 +139,11 @@ fn skip_dir(name: &str) -> bool {
         || SKIP_DIRS.contains(&n.as_str())
 }
 
+/// 盘符路径以外的 `\\` 开头都是网络位置；`\\?\C:\` 是本地路径的长写法。
+fn is_network(s: &str) -> bool {
+    s.starts_with(r"\\") && (!s.starts_with(r"\\?\") || s.starts_with(r"\\?\UNC\"))
+}
+
 /// 解开目录联接，得到真实位置：既防止绕过系统目录检查，也让暂存区落在文件真正所在的磁盘。
 pub fn resolve(p: &Path) -> PathBuf {
     let Ok(real) = std::fs::canonicalize(p) else {
@@ -146,9 +151,8 @@ pub fn resolve(p: &Path) -> PathBuf {
     };
     // Windows 返回 \\?\ 开头的形式，还原成普通写法
     let s = real.to_string_lossy();
-    if s.starts_with(r"\\?\UNC\") {
-        // 映射的网络盘会被解成 \\server\share，暂存区就跑到共享根目录去了；保留用户看到的盘符
-        p.to_path_buf()
+    if is_network(&s) {
+        real
     } else if let Some(plain) = s.strip_prefix(r"\\?\") {
         PathBuf::from(plain)
     } else {
@@ -156,9 +160,14 @@ pub fn resolve(p: &Path) -> PathBuf {
     }
 }
 
-/// 用户选的根目录实际在系统或软件目录里时拒绝扫描。
+/// 用户选的根目录实际在系统、软件目录或网络位置时拒绝扫描。
+/// 网络位置（包括映射的盘符和指向共享的联接）比对要把文件整个传一遍，也没有可靠的同盘暂存区。
 pub fn root_allowed(root: &Path) -> bool {
-    !resolve(root).components().any(|c| match c {
+    let real = resolve(root);
+    if is_network(&real.to_string_lossy()) {
+        return false;
+    }
+    !real.components().any(|c| match c {
         std::path::Component::Normal(n) => skip_dir(&n.to_string_lossy()),
         _ => false,
     })
@@ -276,5 +285,19 @@ fn fold(p: &Path) -> PathBuf {
         PathBuf::from(p.to_string_lossy().to_lowercase())
     } else {
         p.to_path_buf()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_locations_are_refused() {
+        assert!(is_network(r"\\?\UNC\nas\share\docs"));
+        assert!(is_network(r"\\nas\share"));
+        assert!(!is_network(r"\\?\D:\docs"));
+        assert!(!is_network(r"D:\docs"));
+        assert!(!root_allowed(Path::new(r"\\nas\share\docs")));
     }
 }

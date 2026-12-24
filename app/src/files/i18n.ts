@@ -8,7 +8,7 @@ const D = {
   where: ['查找范围', '尋找範圍', 'Where to look', '検索範囲'],
   addFolder: ['添加文件夹', '新增資料夾', 'Add folder', 'フォルダーを追加'],
   removeFolder: ['移除 {p}', '移除 {p}', 'Remove {p}', '{p} を削除'],
-  systemFolder: ['系统和软件目录里的重复文件是正常的，不能在这里查找', '系統和軟體目錄裡的重複檔案是正常的，不能在這裡尋找', 'Duplicates in system and program folders are normal, so they cannot be searched', 'システムやアプリのフォルダーは重複が正常なため検索できません'],
+  systemFolder: ['不能在这里查找：系统和软件目录里的重复文件是正常的，网络位置也不支持', '不能在這裡尋找：系統和軟體目錄裡的重複檔案是正常的，網路位置也不支援', 'This folder cannot be searched. System, program and network folders are not supported.', 'ここは検索できません。システム、アプリ、ネットワーク上のフォルダーは対象外です'],
   start: ['开始查找', '開始尋找', 'Start', '検索開始'],
   again: ['重新查找', '重新尋找', 'Search again', '再検索'],
   change: ['更改范围', '變更範圍', 'Change folders', '範囲を変更'],
