@@ -183,19 +183,30 @@ impl Engine {
             .target
             .as_deref()
             .is_some_and(|t| env.is_user_writable_location(t));
-        let needs_cloud = match f.kind {
-            ItemKind::Process | ItemKind::Module => untrusted && writable,
-            ItemKind::BrowserSetting
-            | ItemKind::BrowserPolicy
-            | ItemKind::Proxy
-            | ItemKind::Hosts
-            | ItemKind::WmiSubscription
-            | ItemKind::RootCert
-            | ItemKind::Ifeo
-            | ItemKind::AppInitDll => true,
-            ItemKind::InstalledProgram => false,
-            _ => untrusted || writable || f.signature == Signature::Unknown,
+        let extra = |k: &str| f.extra.get(k).map(String::as_str);
+        // 已经禁用的条目不会再运行；系统自带的 COM 任务没有可执行文件，都不必求助
+        let inert = match f.kind {
+            ItemKind::ScheduledTask => {
+                extra("enabled") == Some("false")
+                    || (f.target.is_none() && f.location.to_lowercase().starts_with(r"\microsoft\"))
+            }
+            ItemKind::Service => extra("start_type") == Some("disabled"),
+            _ => false,
         };
+        let needs_cloud = !inert
+            && match f.kind {
+                ItemKind::Process | ItemKind::Module => untrusted && writable,
+                ItemKind::BrowserSetting
+                | ItemKind::BrowserPolicy
+                | ItemKind::Proxy
+                | ItemKind::Hosts
+                | ItemKind::WmiSubscription
+                | ItemKind::RootCert
+                | ItemKind::Ifeo
+                | ItemKind::AppInitDll => true,
+                ItemKind::InstalledProgram => false,
+                _ => untrusted || writable || f.signature == Signature::Unknown,
+            };
         if needs_cloud {
             self.finish(
                 f,
@@ -341,6 +352,18 @@ mod tests {
         f.target = Some(r"C:\Users\u\AppData\Local\foo\foo.exe".into());
         f.signature = Signature::Unsigned;
         assert!(engine().assess(&f).needs_cloud());
+    }
+
+    #[test]
+    fn disabled_and_com_entries_are_not_sent_to_cloud() {
+        let com = Finding::new(ItemKind::ScheduledTask, r"\Microsoft\Windows\Shell\X", "X");
+        assert_eq!(engine().assess(&com).verdict, Verdict::Benign);
+        let mut off = Finding::new(ItemKind::ScheduledTask, r"\Foo", "Foo");
+        off.target = Some(r"C:\Users\u\AppData\Local\foo\foo.exe".into());
+        off.extra.insert("enabled".into(), "false".into());
+        assert_eq!(engine().assess(&off).verdict, Verdict::Benign);
+        off.extra.insert("enabled".into(), "true".into());
+        assert!(engine().assess(&off).needs_cloud());
     }
 
     #[test]

@@ -3,6 +3,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import { t } from '../i18n'
+import { errText } from '../store'
 import type { UpdateStatus } from '../types'
 
 const props = defineProps<{ status: UpdateStatus }>()
@@ -11,6 +12,7 @@ const dlg = ref<HTMLDialogElement>()
 const pct = ref<number | null>(null)
 const err = ref('')
 const required = props.status.kind === 'required'
+const manual = props.status.kind === 'optional' && !!props.status.manual
 
 onMounted(() => dlg.value?.showModal())
 function onCancel(e: Event) { if (required) e.preventDefault() }
@@ -23,7 +25,7 @@ function later() {
 async function install() {
   err.value = ''
   pct.value = 0
-  try { await (await api()).installUpdate((p) => (pct.value = p)) } catch (e) { err.value = String(e); pct.value = null }
+  try { await (await api()).installUpdate((p) => (pct.value = p)) } catch (e) { err.value = errText(e); pct.value = null }
 }
 async function page() { await (await api()).openDownloadPage() }
 </script>
@@ -43,9 +45,9 @@ async function page() { await (await api()).openDownloadPage() }
     <p v-if="pct !== null" class="muted">{{ t('up.installing') }} {{ pct }}%</p>
     <p v-if="err" class="err">{{ err }}</p>
     <div class="actions">
-      <button @click="page">{{ t('up.download') }}</button>
+      <button :class="{ primary: manual }" @click="page">{{ t('up.download') }}</button>
       <button v-if="!required" @click="later">{{ t('up.later') }}</button>
-      <button class="primary" :disabled="pct !== null && !err" @click="install">{{ t('up.install') }}</button>
+      <button v-if="!manual" class="primary" :disabled="pct !== null && !err" @click="install">{{ t('up.install') }}</button>
     </div>
   </dialog>
 </template>
@@ -53,7 +55,7 @@ async function page() { await (await api()).openDownloadPage() }
 <style scoped>
 .upd { border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--text); padding: 20px 22px; max-width: min(440px, 92vw); }
 .upd::backdrop { background: rgba(0, 0, 0, .55); }
-.notes { background: var(--inset); border-radius: 8px; padding: 8px 10px; color: var(--text-2); }
+.notes { white-space: pre-wrap; max-height: 240px; overflow: auto; background: var(--inset); border-radius: 8px; padding: 8px 10px; color: var(--text-2); }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
 .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .bar b { display: block; height: 100%; background: var(--accent); }

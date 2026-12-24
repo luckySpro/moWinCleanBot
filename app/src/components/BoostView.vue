@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { t } from '../i18n'
-import { issues, mascot, quickBoost, resumeAll, resumeOne, state } from '../store'
+import { askable, mascot, problems, quickBoost, resumeOne, startScan, state, suspendOne } from '../store'
 import Mascot from './Mascot.vue'
 
 const emit = defineEmits<{ results: [] }>()
 const showAll = ref(false)
+const showAsk = ref(false)
 const shown = computed(() => (showAll.value ? state.suspended : state.suspended.slice(0, 4)))
 const meters = computed(() => {
   const b = state.before, a = state.after
@@ -31,10 +32,20 @@ const pct = (v: number, max?: number) => `${Math.min(100, max ? (v / max) * 100 
       </div>
     </div>
 
+    <!-- 没拿到权限等：说明没有改动，给重试 -->
+    <div v-else-if="state.phase === 'boosted' && state.boostFailed" class="boost">
+      <div class="bb"><Mascot state="alert" /></div>
+      <div>
+        <h2 class="big">{{ t('boost.fail') }}</h2>
+        <p class="muted">{{ t('boost.failHint') }}</p>
+        <button class="primary huge" :disabled="state.busy" @click="quickBoost">{{ t('btn.retry') }}</button>
+      </div>
+    </div>
+
     <div v-else class="boost">
       <div class="bb"><Mascot :state="state.phase === 'boosting' ? 'fix' : 'done'" /></div>
       <div class="bm">
-        <div class="muted">{{ state.phase === 'boosting' ? t('boost.doing') : t('boost.done') }}</div>
+        <div v-if="state.phase === 'boosted'" class="muted">{{ state.suspended.length ? t('boost.done') : t('boost.nothing') }}</div>
         <div v-if="state.phase === 'boosting'" class="big">{{ t('boost.doing') }}</div>
         <div v-else-if="state.suspended.length" class="big" v-html="t('boost.big', { n: `<em>${state.suspended.length}</em>` })" />
         <div v-else class="big small">{{ t('boost.none') }}</div>
@@ -46,20 +57,30 @@ const pct = (v: number, max?: number) => `${Math.min(100, max ? (v / max) * 100 
           </div>
         </div>
         <div v-if="state.suspended.length" class="plist">
-          <span v-for="p in shown" :key="p.pid" class="chip">{{ p.name }}<button v-if="showAll" class="x" :aria-label="t('btn.undo')" @click="resumeOne(p.pid)">↺</button></span>
+          <span v-for="p in shown" :key="p.pid" class="chip">{{ p.name }}<button v-if="showAll" class="x" :disabled="state.resuming" :aria-label="`${t('btn.resume')} ${p.name}`" @click="resumeOne(p.pid)">↺</button></span>
           <span v-if="!showAll && state.suspended.length > 4" class="chip">{{ t('boost.more', { n: state.suspended.length - 4 }) }}</span>
           <button class="ghost mini" @click="showAll = !showAll">{{ t('boost.view') }}</button>
         </div>
-        <div v-if="state.phase === 'boosted'" class="muted note">{{ t('boost.note') }}</div>
+        <div v-if="state.resuming" class="note" role="status">{{ t('boost.resumeWait') }}</div>
+        <div v-else-if="state.phase === 'boosted' && state.suspended.length" class="muted note">{{ t('boost.note') }}</div>
+        <div v-if="state.phase === 'boosted' && askable.length" class="ask">
+          <button class="ghost mini" :aria-expanded="showAsk" @click="showAsk = !showAsk">{{ showAsk ? '▾' : '▸' }} {{ t('boost.ask', { n: askable.length }) }}</button>
+          <ul v-if="showAsk"><li v-for="b in askable" :key="b.pid"><span><b>{{ b.name }}</b> <small class="muted">{{ b.reason }}</small></span><button class="mini" :disabled="state.busy" @click="suspendOne(b)">{{ t('boost.pause') }}</button></li></ul>
+        </div>
       </div>
     </div>
 
-    <div v-if="state.phase !== 'start'" class="next" :class="{ done: !state.scanning && state.scannedAt }">
+    <div v-if="state.phase !== 'start' && !state.boostFailed && state.scanFailed && !state.scanning" class="next failed" role="alert">
+      <span class="ok bad">!</span>
+      <div><b>{{ t('scan.failed') }}</b><div class="muted hint">{{ state.error }}</div></div>
+      <button class="primary" :disabled="state.busy" @click="startScan(false)">{{ t('btn.retry') }}</button>
+    </div>
+    <div v-else-if="state.phase !== 'start' && !state.boostFailed" class="next" :class="{ done: !state.scanning && state.scannedAt }">
       <span v-if="state.scanning || !state.scannedAt" class="spin" />
       <span v-else class="ok">✓</span>
       <div>
         <b>{{ state.scanning || !state.scannedAt ? t('scan.bg') : t('scan.done') }}</b>
-        <div class="muted hint">{{ state.scanning || !state.scannedAt ? (state.scanStage ? `${state.scanStage} · ${state.scanPercent}%` : t('scan.bgHint')) : t('scan.doneHint', { n: issues.length }) }}</div>
+        <div class="muted hint">{{ state.scanning || !state.scannedAt ? (state.scanStage ? `${state.scanStage} · ${state.scanPercent}%` : t('scan.bgHint')) : problems.length ? t('scan.doneHint', { n: problems.length }) : t('scan.clean') }}</div>
       </div>
       <button v-if="!state.scanning && state.scannedAt" class="primary" @click="emit('results')">{{ t('btn.results') }}</button>
       <div v-else class="bar"><b :style="{ width: state.scanPercent + '%' }" /></div>
@@ -89,6 +110,12 @@ const pct = (v: number, max?: number) => `${Math.min(100, max ? (v / max) * 100 
 .x { border: 0; background: transparent; padding: 0 0 0 2px; color: var(--accent); }
 .mini { padding: 2px 8px; font-size: 12px; }
 .note { font-size: 12.5px; }
+.ask { margin-top: 8px; }
+.ask ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 150px; overflow: auto; }
+.ask li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ask li span { min-width: 0; overflow-wrap: anywhere; }
+.ok.bad { background: var(--danger); color: var(--bg); }
+.next.failed { border-color: var(--danger); }
 .next { margin-top: 14px; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
 .next .bar { grid-column: 2 / 4; }
 .next.done { border-color: var(--accent); }

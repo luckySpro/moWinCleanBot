@@ -135,6 +135,8 @@ impl HelperState {
     pub fn scan(&self, mut progress: impl FnMut(ScanProgress)) -> R<Vec<ui::PlanItem>> {
         self.with(|g, c| {
             send(c, &Request::Scan)?;
+            // 与 mowin-win::sys::scan::scan_all 的阶段数一致
+            const STAGES: u32 = 16;
             let mut n = 0u32;
             loop {
                 match recv(c)? {
@@ -143,7 +145,7 @@ impl HelperState {
                         progress(ScanProgress {
                             stage,
                             found,
-                            percent: (n * 11).min(95),
+                            percent: (n * 100 / STAGES).min(95),
                         });
                     }
                     Event::ScanResult {
@@ -197,8 +199,10 @@ fn session_reply(c: &mut File) -> R<ui::Session> {
     loop {
         match recv(c)? {
             Event::Progress { .. } => continue,
-            Event::Session { session } => {
-                return ui::session(&session).ok_or_else(|| "会话格式错误".into())
+            Event::Session { session, errors } => {
+                let mut s = ui::session(&session).ok_or("会话格式错误")?;
+                s.errors = errors;
+                return Ok(s);
             }
             e => return Err(format!("意外响应：{e:?}")),
         }

@@ -13,6 +13,7 @@ pub enum ProcState {
 #[derive(Debug, Default, Clone)]
 pub struct FakeOps {
     pub procs: HashMap<u32, ProcState>,
+    pub images: HashMap<u32, String>,
     pub reg: HashMap<(String, String), (u32, Vec<u8>)>,
     pub tasks: HashMap<String, (bool, Vec<u8>)>,
     pub services: HashMap<String, u32>,
@@ -61,6 +62,9 @@ impl SystemOps for FakeOps {
             .insert(pid, ProcState::Killed)
             .map(|_| ())
             .ok_or_else(|| "进程不存在".into())
+    }
+    fn process_image(&self, pid: u32) -> Option<String> {
+        self.images.get(&pid).cloned()
     }
     fn reg_backup(&self, key: &str, value: &str) -> OpResult<RegBackup> {
         Ok(match self.reg.get(&k(key, value)) {

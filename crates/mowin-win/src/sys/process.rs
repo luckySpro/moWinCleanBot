@@ -10,8 +10,8 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::System::Threading::{
     OpenProcess, OpenThread, QueryFullProcessImageNameW, ResumeThread, SuspendThread,
-    TerminateProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
-    THREAD_SUSPEND_RESUME,
+    TerminateProcess, WaitForSingleObject, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, THREAD_SUSPEND_RESUME,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowThreadProcessId, IsWindowVisible,
@@ -148,8 +148,12 @@ pub fn resume(pid: u32) -> windows::core::Result<u32> {
 
 pub fn kill(pid: u32) -> windows::core::Result<()> {
     unsafe {
-        let h = OpenProcess(PROCESS_TERMINATE, false, pid)?;
+        let h = OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid)?;
         let r = TerminateProcess(h, 1);
+        // 等它真正退出，否则紧接着隔离它的文件会因为仍被占用而失败
+        if r.is_ok() {
+            WaitForSingleObject(h, 3000);
+        }
         let _ = CloseHandle(h);
         r
     }

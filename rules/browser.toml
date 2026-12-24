@@ -46,4 +46,4 @@ steps = [{ step = "remove_entry" }]
 [rule.match]
 kinds = ["hosts"]
 [rule.match.extra]
-host = "(windowsupdate|update\\.microsoft|defender|huorong|360\\.cn|qq\\.com|kaspersky|eset|avast|avg|bitdefender|malwarebytes)"
+host = "(windowsupdate|update\\.microsoft|(^|\\.)(huorong|360|guanjia\\.qq|kaspersky|eset|avast|avg|bitdefender|malwarebytes)\\.)"

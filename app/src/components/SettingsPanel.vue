@@ -4,22 +4,26 @@ import { version } from '../../package.json'
 import { api } from '../api'
 import { LANGS, lang, setLang, t } from '../i18n'
 import { resetSettings, settings, validateTrusted } from '../settings'
-import { state } from '../store'
+import { errText, state } from '../store'
 import type { UpdateStatus } from '../types'
 
 const draft = ref('')
 const draftErr = ref('')
 const upd = ref<UpdateStatus | null>(null)
-const errText: Record<string, string> = { empty: '—', dup: '✕ dup', too_broad: '✕ *' }
 
 function add() {
   const e = validateTrusted(draft.value)
-  if (e) { draftErr.value = errText[e]; return }
+  if (e) { draftErr.value = t(`set.err.${e}` as 'set.err.empty'); return }
   settings.trusted.push(draft.value.trim())
   draft.value = ''
   draftErr.value = ''
 }
-async function check() { upd.value = await (await api()).checkUpdate() }
+const checking = ref(false)
+async function check() {
+  checking.value = true
+  try { upd.value = await (await api()).checkUpdate() } catch (e) { upd.value = { kind: 'unknown', reason: errText(e) } } finally { checking.value = false }
+}
+async function page() { await (await api()).openDownloadPage() }
 </script>
 
 <template>
@@ -60,11 +64,11 @@ async function check() { upd.value = await (await api()).checkUpdate() }
     <section>
       <h3>{{ t('set.about') }}</h3>
       <p class="muted">{{ t('set.version', { v: version, r: state.helper?.rulepack ?? '—' }) }} · M&amp;J Group · 473276@qq.com</p>
-      <button @click="check">{{ t('set.checkUpdate') }}</button>
+      <button :disabled="checking" @click="check">{{ t('set.checkUpdate') }}</button>
       <span v-if="upd" class="muted upd">
         <template v-if="upd.kind === 'up_to_date'">{{ t('up.uptodate') }}</template>
         <template v-else-if="upd.kind === 'unknown'">{{ t('up.unknown', { r: upd.reason }) }}</template>
-        <template v-else>{{ t('up.optional.title', { v: upd.latest }) }}</template>
+        <template v-else>{{ t('up.optional.title', { v: upd.latest }) }} <button @click="page">{{ t('up.download') }}</button></template>
       </span>
     </section>
   </div>

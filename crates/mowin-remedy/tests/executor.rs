@@ -228,4 +228,26 @@ fn single_entry_undo_and_kill_is_irreversible() {
     );
     exec!(o, policy).undo_entry(&mut s, 1).unwrap();
     assert!(o.reg.contains_key(&(RUN.to_lowercase(), "popnews".into())));
+    assert!(
+        exec!(o, policy).undo(&mut s).is_empty(),
+        "整体撤销时跳过不可撤销的条目，不报错"
+    );
+}
+
+#[test]
+fn reused_pid_is_not_killed() {
+    let policy = SafetyPolicy::new(PathEnv::example("u"));
+    let mut o = world();
+    o.images
+        .insert(100, r"C:\Program Files\Office\winword.exe".into());
+    let s = exec!(o, policy).run(
+        "PID 复用",
+        vec![Action::KillProcess {
+            pid: 100,
+            image: r"C:\Users\u\AppData\Roaming\x\svchost.exe".into(),
+        }],
+        false,
+    );
+    assert!(matches!(s.entries[0].status, EntryStatus::Failed { .. }));
+    assert_eq!(o.procs[&100], ProcState::Running);
 }

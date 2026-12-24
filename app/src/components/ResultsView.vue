@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { api } from '../api'
 import { t } from '../i18n'
 import { settings } from '../settings'
-import { conflicts, doFix, groups, issues, mascot, score, scoreAfter, setGroup, state, toFix, type Group } from '../store'
+import { conflicts, doFix, errText, groups, mascot, problems, score, scoreAfter, setGroup, state, toFix, type Group } from '../store'
 import Icon from './Icon.vue'
 import Mascot from './Mascot.vue'
 
@@ -28,7 +28,14 @@ async function uninstallConflict() {
   const c = conflict.value
   if (!c) return
   state.busy = true
-  try { await (await api()).execute(c.actions[0]?.text ?? c.name, [c.id], false) } catch (e) { state.error = String(e) } finally { state.busy = false }
+  state.error = ''
+  try {
+    const s = await (await api()).execute(c.actions[0]?.text ?? c.name, [c.id], false)
+    const bad = s.entries.find((e) => e.status !== 'done')
+    if (bad) throw new Error(bad.reason ?? bad.text)
+    state.conflictDismissed = true
+    state.notice = t('conflict.opened')
+  } catch (e) { state.error = errText(e) } finally { state.busy = false }
 }
 const open = (g: Group) => (state.openGroup = g)
 </script>
@@ -43,7 +50,7 @@ const open = (g: Group) => (state.openGroup = g)
       <div class="score">
         <div class="muted">{{ t('res.score') }}</div>
         <div class="num">{{ score }}<small>/ 100</small></div>
-        <div class="lvl">{{ issues.length ? t('res.found', { n: issues.length }) + ' · ' + t('res.after', { s: scoreAfter }) : t('res.clean') }}</div>
+        <div class="lvl">{{ problems.length ? t('res.found', { n: problems.length }) + ' · ' + t('res.after', { s: scoreAfter }) : t('res.clean') }}</div>
         <div v-if="state.before && state.after" class="kpis">
           <div class="kpi"><b>{{ state.suspended.length }}</b><span>{{ t('tile.suspended') }}</span></div>
           <div class="kpi"><b>{{ Math.round(state.after.cpu) }}%</b><span>{{ t('m.cpu') }}（{{ Math.round(state.before.cpu) }}%）</span></div>
@@ -56,6 +63,7 @@ const open = (g: Group) => (state.openGroup = g)
       </div>
     </div>
 
+    <p v-if="state.notice" class="noticebar" role="status">{{ state.notice }}</p>
     <div v-if="conflict" class="alertbar" role="alert">
       <div class="ic">!</div>
       <div><b>{{ t('conflict.title', { name: conflict.name }) }}</b>：{{ conflict.reason }}</div>
@@ -67,7 +75,7 @@ const open = (g: Group) => (state.openGroup = g)
 
     <div class="sec-h"><h3>{{ t('res.need') }}</h3><span class="muted">{{ t('res.switchHint') }}</span></div>
     <div class="cards">
-      <div v-for="g in groups" :key="g.id" class="card" :class="[`sev-${g.sev}`, { off: !g.on }]" role="button" tabindex="0" @click="open(g.id)" @keydown.enter="open(g.id)">
+      <div v-for="g in groups" :key="g.id" class="card" :class="[`sev-${g.sev}`, { off: !g.on }]" role="button" tabindex="0" @click="open(g.id)" @keydown.enter.self="open(g.id)" @keydown.space.self.prevent="open(g.id)">
         <div class="ic"><Icon :name="g.icon" /></div>
         <div class="t">{{ t(`g.${g.id}`) }}<em>{{ g.items.length }}</em></div>
         <button v-if="g.id !== 'unknown'" class="sw" role="switch" :aria-checked="g.on" :aria-label="t(`g.${g.id}`)" @click.stop="setGroup(g.id, !g.on)" />
@@ -97,6 +105,7 @@ const open = (g: Group) => (state.openGroup = g)
 .hint { font-size: 12px; color: var(--text-3); text-align: center; }
 .alertbar { margin-top: 14px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center;
   border-radius: 16px; padding: 12px 14px; background: linear-gradient(90deg, var(--danger-bg), transparent 140%); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); }
+.noticebar { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok); }
 .alertbar .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--danger); color: var(--bg); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
 .alertbar b { color: var(--danger); }
 .alertbar .act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

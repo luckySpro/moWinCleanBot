@@ -82,7 +82,27 @@ pub fn target_of(cmd: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Option<S
             return Some(path.to_string());
         }
     }
-    Some(exe)
+    Some(absolutize(&exe, lookup))
+}
+
+/// 服务和计划任务里常见的省略写法补成完整路径：
+/// `\SystemRoot\System32\x.exe`、`system32\x.exe`、`x.exe`（系统从 System32 查找）。
+fn absolutize(exe: &str, lookup: &dyn Fn(&str) -> Option<String>) -> String {
+    let Some(root) = lookup("SystemRoot") else {
+        return exe.to_string();
+    };
+    let lower = exe.to_ascii_lowercase();
+    if lower.starts_with(r"\systemroot\") {
+        return format!("{root}{}", &exe[r"\systemroot".len()..]);
+    }
+    if lower.starts_with(r"system32\") || lower.starts_with(r"syswow64\") {
+        return format!(r"{root}\{exe}");
+    }
+    if !exe.contains(['\\', '/', ':', '%']) {
+        let ext = if exe.contains('.') { "" } else { ".exe" };
+        return format!(r"{root}\System32\{exe}{ext}");
+    }
+    exe.to_string()
 }
 
 #[cfg(test)]
@@ -153,6 +173,20 @@ mod tests {
             target_of(r"wscript.exe //B C:\x\a.vbs", &env).unwrap(),
             r"C:\x\a.vbs"
         );
+        for (cmd, want) in [
+            (
+                r"\SystemRoot\System32\a.exe -k",
+                r"C:\Windows\System32\a.exe",
+            ),
+            (r"system32\b.exe", r"C:\Windows\system32\b.exe"),
+            (
+                "BthUdTask.exe $(Arg0)",
+                r"C:\Windows\System32\BthUdTask.exe",
+            ),
+            ("sc start x", r"C:\Windows\System32\sc.exe"),
+        ] {
+            assert_eq!(target_of(cmd, &env).unwrap(), want);
+        }
         assert_eq!(
             target_of(r"\??\C:\Windows\x.sys", &env).unwrap(),
             r"C:\Windows\x.sys"

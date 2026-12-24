@@ -14,6 +14,11 @@ pub struct BoostItem {
     pub name: String,
     pub decision: Decision,
     pub reason: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu: Option<f32>,
+    pub windowed: bool,
 }
 
 pub fn boost_items(sel: &[Selection]) -> Vec<BoostItem> {
@@ -24,6 +29,9 @@ pub fn boost_items(sel: &[Selection]) -> Vec<BoostItem> {
             name: s.name.clone(),
             decision: s.decision,
             reason: s.reason_zh.clone(),
+            path: s.path.clone(),
+            cpu: s.cpu,
+            windowed: s.windowed,
         })
         .collect();
     // 建议挂起的排前面，其次是需要用户决定的，不触碰的放最后
@@ -164,6 +172,9 @@ pub struct Session {
     pub created_at: String,
     pub restore_point: Option<bool>,
     pub entries: Vec<SessionEntry>,
+    /// 本次撤销中失败的条目说明。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub errors: Vec<String>,
 }
 
 /// 修复会话（mowin-remedy::journal::Session 的 JSON）→ 界面结构。
@@ -185,7 +196,12 @@ pub fn session(v: &Value) -> Option<Session> {
                 .map(|a| a.describe_zh())
                 .unwrap_or_else(|| "未知动作".into());
             SessionEntry {
-                undoable: status == "done" && e.get("undo").is_some_and(|u| !u.is_null()),
+                // 结束进程、打开卸载程序这类没法撤销，不给撤销按钮
+                undoable: status == "done"
+                    && e.get("undo").is_some_and(|u| {
+                        !u.is_null()
+                            && u.get("type").and_then(Value::as_str) != Some("irreversible")
+                    }),
                 reason: e.get("reason").and_then(Value::as_str).map(String::from),
                 text,
                 status,
@@ -198,6 +214,7 @@ pub fn session(v: &Value) -> Option<Session> {
         created_at: s("created_at").unwrap_or_default(),
         restore_point: v.get("restore_point").and_then(Value::as_bool),
         entries,
+        errors: vec![],
     })
 }
 
@@ -260,12 +277,14 @@ mod tests {
             "id": "s1", "label": "修复", "created_at": "2026-12-17T01:00:00Z", "restore_point": true, "notes": [],
             "entries": [
                 {"action": {"action": "disable_task", "path": "\\Evil"}, "status": "done", "undo": {"kind": "x"}},
-                {"action": {"action": "reset_proxy"}, "status": "failed", "reason": "拒绝访问", "undo": null}
+                {"action": {"action": "reset_proxy"}, "status": "failed", "reason": "拒绝访问", "undo": null},
+                {"action": {"action": "kill_process", "pid": 1, "image": "a.exe"}, "status": "done", "undo": {"type": "irreversible", "note": "x"}}
             ]
         });
         let s = session(&v).unwrap();
-        assert_eq!(s.entries.len(), 2);
+        assert_eq!(s.entries.len(), 3);
         assert!(s.entries[0].undoable);
+        assert!(!s.entries[2].undoable, "结束进程不能撤销");
         assert_eq!(s.entries[1].reason.as_deref(), Some("拒绝访问"));
         assert!(!s.entries[1].undoable);
         assert!(serde_json::to_value(&s).unwrap().get("createdAt").is_some());

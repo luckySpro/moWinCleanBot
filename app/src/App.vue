@@ -40,6 +40,7 @@ onMounted(async () => {
 })
 
 const doneCount = computed(() => state.lastSession?.entries.filter((e) => e.status === 'done').length ?? 0)
+const failCount = computed(() => state.lastSession?.entries.filter((e) => e.status === 'failed' || e.status === 'skipped').length ?? 0)
 const crumb = computed(() => {
   if (tab.value !== 'home') return t(`nav.${tab.value}`)
   switch (state.phase) {
@@ -51,7 +52,7 @@ const crumb = computed(() => {
 })
 const crumbMeta = computed(() => {
   if (tab.value !== 'home') return ''
-  if (state.phase === 'boosted' && state.boostMs) return t('boost.time', { s: (state.boostMs / 1000).toFixed(1) })
+  if (state.phase === 'boosted' && state.boostMs && !state.boostFailed) return t('boost.time', { s: (state.boostMs / 1000).toFixed(1) })
   if (state.phase === 'results') return t('res.meta', { n: groups.value.reduce((a, g) => a + g.items.length, 0) })
   return ''
 })
@@ -78,7 +79,7 @@ function goResults() { state.phase = 'results' }
         </div>
       </header>
       <main class="content">
-        <p v-if="state.error" class="err" role="alert">{{ t('say.error', { msg: state.error }) }}</p>
+        <p v-if="state.error && !(state.scanFailed && tab === 'home' && state.phase === 'boosted')" class="err" role="alert">{{ t('say.error', { msg: state.error }) }}</p>
         <template v-if="tab === 'home'">
           <BoostView v-if="['start', 'boosting', 'boosted'].includes(state.phase)" @results="goResults" />
           <ResultsView v-else-if="state.phase === 'results'" />
@@ -89,6 +90,7 @@ function goResults() { state.phase = 'results' }
               <div v-if="state.phase === 'fixing'" class="bar big"><b :style="{ width: state.fixPercent + '%' }" /></div>
               <template v-else>
                 <p class="muted">{{ t('done.sub', { n: doneCount }) }}</p>
+                <p v-if="failCount" class="warn">{{ t('done.failed', { n: failCount }) }}</p>
                 <ul class="done-list">
                   <li v-for="(e, i) in state.lastSession?.entries ?? []" :key="i"><span class="tag" :class="e.status === 'done' ? 't-lo' : 't-mid'">{{ t(`st.${e.status}`) }}</span> {{ e.text }}<small v-if="e.reason" class="muted"> · {{ e.reason }}</small></li>
                 </ul>
@@ -99,18 +101,18 @@ function goResults() { state.phase = 'results' }
         <HistoryPanel v-else-if="tab === 'history'" />
         <SettingsPanel v-else />
       </main>
-      <footer v-if="tab === 'home' && state.phase !== 'start' && state.phase !== 'boosting'" class="dock">
+      <footer v-if="tab === 'home' && state.phase !== 'start' && state.phase !== 'boosting' && !(state.phase === 'boosted' && state.boostFailed)" class="dock">
         <template v-if="state.phase === 'boosted'">
-          <div class="sum"><span>{{ t('boost.fast') }}</span><span class="muted">{{ t('boost.persist') }}</span></div>
+          <div class="sum"><span>{{ state.suspended.length ? t('boost.fast') : t('boost.none') }}</span><span v-if="state.suspended.length" class="muted">{{ t('boost.persist') }}</span></div>
           <div class="btns">
-            <button v-if="state.suspended.length" class="ghost" @click="resumeAll">{{ t('boost.resumeAll') }}</button>
+            <button v-if="state.suspended.length" class="ghost" :disabled="state.resuming" @click="resumeAll">{{ t('boost.resumeAll') }}</button>
             <button class="primary" :disabled="!state.scannedAt" @click="goResults">{{ t('btn.results') }}</button>
           </div>
         </template>
         <template v-else-if="state.phase === 'results'">
           <div class="sum"><span>{{ t('res.sel', { n: toFix.length, c: groups.filter((g) => g.on && g.id !== 'unknown' && g.selected.length).length }) }}</span><span class="muted">{{ t('res.safe') }}</span></div>
           <div class="btns">
-            <button class="ghost" :disabled="state.scanning" @click="startScan(false)">{{ t('res.rescan') }}</button>
+            <button class="ghost" :disabled="state.scanning" @click="startScan(false)">{{ state.scanning ? `${t('float.scanning')} ${state.scanPercent}%` : t('res.rescan') }}</button>
             <button class="primary" :disabled="state.busy || !toFix.length" @click="doFix">{{ t('res.fix', { n: toFix.length }) }}</button>
           </div>
         </template>
@@ -151,6 +153,7 @@ function goResults() { state.phase = 'results' }
 .fixing { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: center; padding: 20px; background: var(--glass); border: 1px solid var(--line); border-radius: 22px; }
 .fb :deep(.bot) { max-width: 230px; }
 .fm h2 { font-size: 26px; margin-bottom: 10px; }
+.warn { color: var(--warn); }
 .bar.big { height: 8px; border-radius: 4px; }
 .done-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; max-height: 360px; overflow: auto; }
 @media (max-width: 760px) { .fixing { grid-template-columns: 1fr; } .fb :deep(.bot) { max-width: 160px; } }

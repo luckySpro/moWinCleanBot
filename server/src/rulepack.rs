@@ -11,7 +11,7 @@ use sqlx::SqlitePool;
 use std::sync::Arc;
 
 /// 随客户端安装包内置的规则包版本；服务端发布的版本必须比它新。
-pub const BUILTIN_VERSION: &str = "2026.12.17-2";
+pub const BUILTIN_VERSION: &str = "2026.12.24-1";
 
 const SEED: &[&str] = &[
     include_str!("../../rules/whitelist.toml"),

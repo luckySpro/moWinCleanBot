@@ -37,6 +37,13 @@ pub struct Selection {
     pub name: String,
     pub decision: Decision,
     pub reason_zh: String,
+    /// 映像路径，界面用它匹配「我信任的程序」。
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub windowed: bool,
+    #[serde(default)]
+    pub cpu: Option<f32>,
 }
 
 pub fn select(procs: &[ProcFacts], whitelist: &Whitelist, policy: &SafetyPolicy) -> Vec<Selection> {
@@ -49,6 +56,9 @@ pub fn select(procs: &[ProcFacts], whitelist: &Whitelist, policy: &SafetyPolicy)
                 name: p.name.clone(),
                 decision,
                 reason_zh: reason.into(),
+                path: p.path.clone(),
+                windowed: p.has_visible_window,
+                cpu: p.cpu,
             }
         })
         .collect()
@@ -70,21 +80,14 @@ fn decide(p: &ProcFacts, wl: &Whitelist, policy: &SafetyPolicy) -> (Decision, &'
         return (Decision::Ask, "你正在使用的程序，默认不动");
     }
     let untrusted_sig = matches!(p.signature, Signature::Unsigned | Signature::Invalid { .. });
-    let writable = policy.env.is_user_writable_location(path);
-    if p.is_service && !untrusted_sig {
+    if untrusted_sig {
+        return (Decision::Suspend, "后台运行且没有有效签名");
+    }
+    if p.is_service {
         return (Decision::Ask, "已签名的系统服务，挂起可能影响网络或外设");
     }
-    if untrusted_sig || writable {
-        return (
-            Decision::Suspend,
-            if untrusted_sig {
-                "后台运行且没有有效签名"
-            } else {
-                "从用户目录在后台运行"
-            },
-        );
-    }
-    (Decision::Suspend, "非系统后台进程")
+    // 有正规签名的后台软件（托盘里的聊天软件、输入法、网盘……）不自动冻住，列出来让用户点
+    (Decision::Ask, "有签名的后台软件，可能是你自己装的")
 }
 
 #[cfg(test)]
@@ -154,6 +157,6 @@ mod tests {
             .map(|s| s.decision)
             .collect();
         use Decision::*;
-        assert_eq!(d, vec![Keep, Keep, Suspend, Keep, Suspend, Ask, Ask, Keep]);
+        assert_eq!(d, vec![Keep, Keep, Suspend, Keep, Ask, Ask, Ask, Keep]);
     }
 }

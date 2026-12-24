@@ -73,8 +73,12 @@ fn schtasks(args: &[&str]) -> std::io::Result<()> {
     if out.status.success() {
         Ok(())
     } else {
+        // 中文系统上 schtasks 输出的是 GBK，按 UTF-8 解不出来时只给退出码，不显示乱码
         Err(std::io::Error::other(
-            String::from_utf8_lossy(&out.stderr).trim().to_string(),
+            match std::str::from_utf8(&out.stderr) {
+                Ok(s) if !s.trim().is_empty() => s.trim().to_string(),
+                _ => format!("schtasks 执行失败（退出码 {:?}）", out.status.code()),
+            },
         ))
     }
 }

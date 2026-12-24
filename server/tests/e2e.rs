@@ -69,8 +69,8 @@ async fn full_flow() {
         assert_eq!(ra.pubkey, "KaNH/BvgyVCHBgWWcnSfnGgf51jJ92xkLJJmjSNrdPI=", "开发密钥与客户端一致");
 
         // 规则包：比内置版本新，可验签；已是最新时 204
-        let pack = a.rulepack("2026.12.17-2").unwrap().expect("有新包");
-        let p = pack.verify(&vk, Some("2026.12.17-2")).unwrap();
+        let pack = a.rulepack("2026.12.24-1").unwrap().expect("有新包");
+        let p = pack.verify(&vk, Some("2026.12.24-1")).unwrap();
         assert_eq!(p.rules.len(), 37);
         assert!(a.rulepack(&p.version).unwrap().is_none());
 
