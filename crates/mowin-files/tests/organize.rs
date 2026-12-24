@@ -333,5 +333,6 @@ fn linked_roots_are_resolved_before_the_folder_check() {
     };
     let r = scan(&roots, &places, &|| false, &mut |_| {});
     assert_eq!(r.files, 2);
+    assert_eq!(r.unreadable, 1, "被拒绝的根目录要计入跳过数");
     assert!(r.groups[0].files.iter().all(|f| f.dir.ends_with("真实")));
 }

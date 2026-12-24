@@ -202,8 +202,14 @@ pub fn walk(
             let (a, b) = (fold(r), fold(o));
             i != j && a.starts_with(&b) && (a != b || j < i)
         });
-        if !covered && root_allowed(r) {
+        if covered {
+            continue;
+        }
+        if root_allowed(r) {
             stack.push((r.clone(), true));
+        } else {
+            // 选过的文件夹没查到（已移除、断开或不允许），要让用户知道结果不完整
+            out.unreadable += 1;
         }
     }
     while let Some((dir, is_root)) = stack.pop() {
