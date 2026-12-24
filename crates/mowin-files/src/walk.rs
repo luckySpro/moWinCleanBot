@@ -146,8 +146,9 @@ pub fn resolve(p: &Path) -> PathBuf {
     };
     // Windows 返回 \\?\ 开头的形式，还原成普通写法
     let s = real.to_string_lossy();
-    if let Some(unc) = s.strip_prefix(r"\\?\UNC\") {
-        PathBuf::from(format!(r"\\{unc}"))
+    if s.starts_with(r"\\?\UNC\") {
+        // 映射的网络盘会被解成 \\server\share，暂存区就跑到共享根目录去了；保留用户看到的盘符
+        p.to_path_buf()
     } else if let Some(plain) = s.strip_prefix(r"\\?\") {
         PathBuf::from(plain)
     } else {
