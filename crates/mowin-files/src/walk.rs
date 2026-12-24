@@ -146,24 +146,26 @@ fn is_network(s: &str) -> bool {
 
 /// 解开目录联接，得到真实位置：既防止绕过系统目录检查，也让暂存区落在文件真正所在的磁盘。
 pub fn resolve(p: &Path) -> PathBuf {
-    let Ok(real) = std::fs::canonicalize(p) else {
-        return p.to_path_buf();
-    };
+    real_path(p).unwrap_or_else(|| p.to_path_buf())
+}
+
+fn real_path(p: &Path) -> Option<PathBuf> {
+    let real = std::fs::canonicalize(p).ok()?;
     // Windows 返回 \\?\ 开头的形式，还原成普通写法
     let s = real.to_string_lossy();
-    if is_network(&s) {
-        real
-    } else if let Some(plain) = s.strip_prefix(r"\\?\") {
-        PathBuf::from(plain)
-    } else {
-        real
+    match s.strip_prefix(r"\\?\") {
+        Some(plain) if !is_network(&s) => Some(PathBuf::from(plain)),
+        _ => Some(real),
     }
 }
 
 /// 用户选的根目录实际在系统、软件目录或网络位置时拒绝扫描。
 /// 网络位置（包括映射的盘符和指向共享的联接）比对要把文件整个传一遍，也没有可靠的同盘暂存区。
 pub fn root_allowed(root: &Path) -> bool {
-    let real = resolve(root);
+    // 查不出真实位置时也拒绝：无法确认它不是网络盘或系统目录
+    let Some(real) = real_path(root) else {
+        return false;
+    };
     if is_network(&real.to_string_lossy()) {
         return false;
     }
@@ -298,6 +300,6 @@ mod tests {
         assert!(is_network(r"\\nas\share"));
         assert!(!is_network(r"\\?\D:\docs"));
         assert!(!is_network(r"D:\docs"));
-        assert!(!root_allowed(Path::new(r"\\nas\share\docs")));
+        assert!(!root_allowed(Path::new("/不存在的位置")));
     }
 }
