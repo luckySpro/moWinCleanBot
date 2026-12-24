@@ -87,7 +87,7 @@ for (const theme of ['dark', 'light']) {
   await p.context().close()
 }
 for (const [theme, shape] of [['dark', 'capsule'], ['dark', 'orb'], ['light', 'capsule']]) {
-  const p = await page(380, shape === 'orb' ? 120 : 96, theme, `&view=float&shape=${shape}`)
+  const p = await page(380, shape === 'orb' ? 120 : 96, theme, `&view=float&shape=${shape}&phase=fix&pct=58&title=${encodeURIComponent('正在修复 7 / 12')}&detail=${encodeURIComponent('隔离 %AppData%\\kx8\\run.exe · 已建还原点')}`)
   await p.evaluate(() => { document.body.style.background = document.documentElement.dataset.theme === 'dark' ? '#1A3A5F' : '#8ABCD1' })
   await shot(p, `app-float-${shape}-${theme}`)
   await p.context().close()

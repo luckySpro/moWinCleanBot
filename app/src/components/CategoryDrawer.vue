@@ -36,7 +36,7 @@ function tagClass(tag: string) { return tag === 'recommended' ? 't-lo' : tag ===
     <div class="items">
       <label v-for="p in items" :key="p.id" class="item">
         <div class="n">{{ p.name }}
-          <span v-for="tg in p.tags.filter((x) => x !== 'uninstall')" :key="tg" class="tag" :class="tagClass(tg)">{{ t(`tag.${tg}` as 'tag.recommended') }}</span>
+          <span v-for="tg in p.tags.filter((x) => ['recommended', 'optional', 'conflict'].includes(x))" :key="tg" class="tag" :class="tagClass(tg)">{{ t(`tag.${tg}` as 'tag.recommended') }}</span>
           <span v-if="p.trusted" class="tag t-lo">{{ t('trusted') }}</span>
           <span v-else-if="p.protected" class="tag t-lo">{{ t('v.protected') }}</span>
           <span v-else-if="p.verdict !== 'tweak'" class="tag" :class="`b-${p.verdict}`">{{ t(`v.${p.verdict}` as 'v.malicious') }}</span>
@@ -45,7 +45,7 @@ function tagClass(tag: string) { return tag === 'recommended' ? 't-lo' : tag ===
         <span v-else />
         <div class="m">{{ p.reason }}<template v-if="p.signer"> · {{ p.signer }}</template></div>
         <div class="m"><code>{{ p.location }}<template v-if="p.target"> → {{ p.target }}</template></code></div>
-        <div v-for="a in p.actions" :key="a.kind" class="m act">↳ {{ a.text }}</div>
+        <div v-for="(a, i) in p.actions" :key="i" class="m act">↳ {{ a.text }}</div>
         <div v-for="b in p.blocked" :key="b" class="m blocked">⛔ {{ t('note.blocked') }}{{ b }}</div>
       </label>
     </div>

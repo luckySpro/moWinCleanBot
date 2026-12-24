@@ -8,7 +8,7 @@ const fast = () => new URLSearchParams(location.search).has('fast')
 const boost: BoostItem[] = [
   { pid: 4120, name: 'PopNews.exe', path: '%AppData%\\PopNews\\PopNews.exe', decision: 'suspend', reason: '无签名 · 位于用户可写目录 · 后台无窗口', cpu: 23.4 },
   { pid: 5532, name: 'run.exe', path: '%AppData%\\kx8\\run.exe', decision: 'suspend', reason: '无签名 · 由伪装成微软的计划任务启动', cpu: 31.0 },
-  { pid: 6108, name: 'DriverBoost.exe', path: 'C:\\Program Files\\DriverBoost\\DriverBoost.exe', decision: 'ask', reason: '有签名但常驻推广，可能是你自己装的', cpu: 6.2 },
+  { pid: 6108, name: 'DriverBoost.exe', path: 'C:\\Program Files\\DriverBoost\\DriverBoost.exe', decision: 'ask', reason: '有签名的后台软件，可能是你自己装的', cpu: 6.2 },
   { pid: 7012, name: 'zhuomian_tq.exe', path: '%LocalAppData%\\Weather\\zhuomian_tq.exe', decision: 'suspend', reason: '无签名 · 后台无窗口 · 注入了 explorer.exe', cpu: 12.8 },
   { pid: 2216, name: 'WeChat.exe', path: 'C:\\Program Files\\Tencent\\WeChat\\WeChat.exe', decision: 'keep', reason: '你正在使用（有可见窗口）', cpu: 2.1, windowed: true },
   { pid: 1308, name: 'MsMpEng.exe', path: 'C:\\ProgramData\\Microsoft\\Windows Defender\\MsMpEng.exe', decision: 'keep', reason: '安全软件，始终保护', cpu: 3.3 },
@@ -22,7 +22,7 @@ const plan: PlanItem[] = [
   { id: 'f4', category: 'startup', name: 'PopNews', location: 'HKCU\\…\\CurrentVersion\\Run', target: '%AppData%\\PopNews\\PopNews.exe', signer: '某网络科技有限公司', verdict: 'pup', confidence: 0.88, source: '规则 R-RK-0012', reason: '弹窗新闻推广，2,314 台设备的用户选择了清理', actions: [{ kind: 'delete_reg_value', text: '删除启动项（已备份，可撤销）', destructive: true }], blocked: [], checked: false, protected: false, tags: [] },
   { id: 'f5', category: 'service', name: 'DriverBoostSvc', location: '服务 · 自动启动', target: 'C:\\Program Files\\DriverBoost\\svc.exe', signer: 'DriverBoost Ltd', verdict: 'suspicious', confidence: 0.62, source: '启发式', reason: '驱动更新工具，可能是你自己装的', actions: [{ kind: 'disable_service', text: '把服务改为禁用', destructive: false }], blocked: [], checked: false, protected: false, tags: [] },
   { id: 'f6', category: 'process', name: 'svchost.exe（注入模块 a1b2.dll）', location: 'PID 912', target: 'C:\\Users\\me\\AppData\\Local\\Temp\\a1b2.dll', verdict: 'malicious', confidence: 0.9, source: '规则 R-AI-0002', reason: '系统进程不会被结束：断开注入来源 AppInit_DLLs，重启后生效', actions: [{ kind: 'restore_reg_value', text: 'AppInit_DLLs 恢复为空', destructive: false }], blocked: ['结束 svchost.exe（系统关键进程，安全策略拦截）'], checked: true, protected: true, tags: [] },
-  { id: 'f7', category: 'startup', name: 'kx8_helper', location: '启动文件夹', target: '%AppData%\\kx8\\helper.exe', verdict: 'unknown', confidence: 0, source: '本地规则未覆盖', reason: '没有匹配的规则，等待云端分析（服务端第二期上线）', actions: [], blocked: [], checked: false, protected: false, tags: [] },
+  { id: 'f7', category: 'startup', name: 'kx8_helper', location: '启动文件夹', target: '%AppData%\\kx8\\helper.exe', verdict: 'unknown', confidence: 0, source: '本地规则未覆盖', reason: '没有匹配的规则，需要云端分析', actions: [], blocked: [], checked: false, protected: false, tags: [] },
   { id: 'o1', category: 'optimize', name: '已连接用户体验和遥测', location: 'service:DiagTrack', verdict: 'tweak', confidence: 1, source: '规则 R-OPT-DiagTrack', reason: '向微软发送诊断和使用数据，家用电脑用不到', actions: [{ kind: 'set_service_manual', text: '把服务 DiagTrack 改为手动启动', destructive: false }], blocked: [], checked: true, protected: false, tags: ['recommended'] },
   { id: 'o2', category: 'optimize', name: 'Xbox Live 游戏存档', location: 'service:XblGameSave', verdict: 'tweak', confidence: 1, source: '规则 R-OPT-XblGameSave', reason: '不玩 Xbox / Game Pass 用不到', actions: [{ kind: 'set_service_manual', text: '把服务 XblGameSave 改为手动启动', destructive: false }], blocked: [], checked: true, protected: false, tags: ['recommended'] },
   { id: 'o3', category: 'optimize', name: '传真', location: 'service:Fax', verdict: 'tweak', confidence: 1, source: '规则 R-OPT-Fax', reason: '几乎没人再用传真', actions: [{ kind: 'set_service_manual', text: '把服务 Fax 改为手动启动', destructive: false }], blocked: [], checked: true, protected: false, tags: ['recommended'] },
@@ -44,7 +44,7 @@ const bc = chan()
 export function demoApi(): Api {
   return {
     isDemo: true,
-    async start() { await sleep(fast() ? 0 : 300); return { helperVersion: '0.2.0', rulepack: '2026.12.17-2', elevated: true, demo: true } },
+    async start() { await sleep(fast() ? 0 : 300); return { helperVersion: '0.2.0', rulepack: '2026.12.24-1', elevated: true, demo: true } },
     async boostPlan() { await sleep(fast() ? 0 : 600); return structuredClone(boost) },
     async suspend(pids) { await sleep(fast() ? 0 : 500); boosted = true; return { ok: pids, failed: [] } },
     async resume(pids) { await sleep(fast() ? 0 : 300); return { ok: pids, failed: [] } },
@@ -83,7 +83,7 @@ export function demoApi(): Api {
       return { kind: 'up_to_date', current: '0.2.0' }
     },
     async installUpdate(onProgress) { for (let p = 0; p <= 100; p += 20) { onProgress(p); await sleep(200) } },
-    async openDownloadPage() { window.open('https://github.com/luckySpro/moWinCleanBot/releases/latest', '_blank') },
+    async openDownloadPage() { window.open('https://github.com/luckySpro/moWinCleanBot/releases', '_blank') },
     async showFloat() { window.open('?view=float', 'mocleanbot-float', 'width=360,height=96') },
     async focusMain() { window.opener?.focus() },
     async broadcast(s: RunState) { bc?.postMessage(s) },

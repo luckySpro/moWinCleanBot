@@ -90,8 +90,11 @@ pub enum Event {
         rejected: Vec<(String, String)>,
     },
     /// 修复/撤销后的会话（JSON 原样，结构见 mowin-remedy::journal::Session）。
+    /// 每个请求只回一个结束事件，撤销中的失败放在 `errors` 里，不能另发 Error，否则后续应答会错位。
     Session {
         session: serde_json::Value,
+        #[serde(default)]
+        errors: Vec<String>,
     },
     Sessions {
         sessions: Vec<SessionSummary>,

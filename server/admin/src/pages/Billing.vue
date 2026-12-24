@@ -18,8 +18,11 @@ const loadOrders = async () => { orders.value = await api.get(`/orders${qs(oq)}`
 const loadCodes = async () => { codes.value = await api.get(`/codes${qs(cq)}`) }
 const loadPlans = async () => { plans.value = await api.get('/plans') }
 onMounted(() => { loadOrders(); loadCodes(); loadPlans() })
-watch(() => [oq.status, oq.page], loadOrders)
-watch(() => [cq.status, cq.page], loadCodes)
+// 换筛选条件时回到第一页
+watch(() => oq.status, () => { if (oq.page) oq.page = 0; else loadOrders() })
+watch(() => cq.status, () => { if (cq.page) cq.page = 0; else loadCodes() })
+watch(() => oq.page, loadOrders)
+watch(() => cq.page, loadCodes)
 
 async function markPaid(o: any) {
   const note = prompt(`确认订单 ${o.id} 已到账？请填写核对依据（如渠道流水号）`)

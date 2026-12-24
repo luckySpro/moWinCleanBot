@@ -30,6 +30,8 @@ pub trait SystemOps {
     fn suspend(&mut self, pid: u32) -> OpResult<()>;
     fn resume(&mut self, pid: u32) -> OpResult<()>;
     fn kill(&mut self, pid: u32) -> OpResult<()>;
+    /// 该 PID 当前的映像路径；读不到时为 None。
+    fn process_image(&self, pid: u32) -> Option<String>;
 
     fn reg_backup(&self, key: &str, value: &str) -> OpResult<RegBackup>;
     fn reg_restore(&mut self, b: &RegBackup) -> OpResult<()>;
@@ -131,6 +133,15 @@ impl<S: SystemOps> Executor<'_, S> {
 
     fn apply(&mut self, a: &Action) -> OpResult<Undo> {
         let ops = &mut *self.ops;
+        // 扫描后 PID 可能已被系统分给别的程序，动手前核对映像路径
+        if let Action::SuspendProcess { pid, image } | Action::KillProcess { pid, image } = a {
+            if ops
+                .process_image(*pid)
+                .is_some_and(|now| !now.eq_ignore_ascii_case(image))
+            {
+                return Err("进程已退出，这个编号现在属于别的程序，未处理".into());
+            }
+        }
         Ok(match a {
             Action::SuspendProcess { pid, .. } => {
                 ops.suspend(*pid)?;
@@ -317,6 +328,9 @@ impl<S: SystemOps> Executor<'_, S> {
             let Some(u) = s.entries[i].undo.clone() else {
                 continue;
             };
+            if matches!(u, Undo::Irreversible { .. }) {
+                continue;
+            }
             match self.undo_one(&u) {
                 Ok(()) => s.entries[i].status = EntryStatus::Undone,
                 Err(e) => errors.push(format!("{}：{e}", s.entries[i].action.describe_zh())),

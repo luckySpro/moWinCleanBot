@@ -40,6 +40,9 @@ impl SystemOps for WinOps {
     fn kill(&mut self, pid: u32) -> OpResult<()> {
         process::kill(pid).map_err(e)
     }
+    fn process_image(&self, pid: u32) -> Option<String> {
+        process::image_path(pid)
+    }
     fn reg_backup(&self, key: &str, value: &str) -> OpResult<RegBackup> {
         let b = registry::backup_value(key, value).map_err(e)?;
         Ok(RegBackup {
@@ -102,7 +105,10 @@ impl SystemOps for WinOps {
     fn run_uninstaller(&mut self, key: &str) -> OpResult<()> {
         let cmd = registry::uninstall_command(key).map_err(e)?;
         let (exe, args) = mowin_win::cmdline::split_command(&cmd).ok_or("卸载命令格式无法识别")?;
-        if !Path::new(&exe).is_file() && !exe.eq_ignore_ascii_case("msiexec.exe") {
+        if !Path::new(&exe).is_file()
+            && !exe.eq_ignore_ascii_case("msiexec.exe")
+            && !exe.eq_ignore_ascii_case("msiexec")
+        {
             return Err(format!("卸载程序不存在：{exe}"));
         }
         use std::os::windows::process::CommandExt;

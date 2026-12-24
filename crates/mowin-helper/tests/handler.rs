@@ -243,7 +243,7 @@ fn execute_only_actions_from_assessments_and_cloud() {
             restore_point: true,
         },
     );
-    let Event::Session { session } = &ev[0] else {
+    let Event::Session { session, .. } = &ev[0] else {
         panic!("{ev:?}")
     };
     let id = session["id"].as_str().unwrap().to_string();
@@ -253,20 +253,21 @@ fn execute_only_actions_from_assessments_and_cloud() {
         .reg
         .contains_key(&(RUN.to_lowercase(), "novel".into())));
 
-    let (_, ev) = call(
-        &mut h,
-        Request::Undo {
-            session_id: id,
-            index: None,
-        },
-    );
-    assert!(matches!(ev[0], Event::Session { .. }));
+    // 撤销失败时也只能回一个事件，否则界面后面每个请求的应答都会错位
+    let undo = |id: &str| Request::Undo {
+        session_id: id.into(),
+        index: None,
+    };
+    h.ops.files.retain(|k, _| !k.contains("Quarantine"));
+    let (_, ev) = call(&mut h, undo(&id));
+    assert_eq!(ev.len(), 1, "{ev:?}");
+    assert!(matches!(&ev[0], Event::Session { errors, .. } if errors.len() == 1));
     assert!(h.ops.reg.contains_key(&(RUN.to_lowercase(), "tmp".into())));
     let (_, ev) = call(&mut h, Request::ListSessions);
     let Event::Sessions { sessions } = &ev[0] else {
         panic!()
     };
-    assert_eq!(sessions[0].undone, 3);
+    assert_eq!(sessions[0].undone, 2);
 }
 
 fn dev_signing_key() -> ed25519_dalek::SigningKey {

@@ -17,7 +17,7 @@ function load(): Settings {
     const raw = JSON.parse(localStorage.getItem('mo.settings') ?? '{}')
     return { ...DEFAULTS, ...raw, trusted: Array.isArray(raw.trusted) ? raw.trusted.filter((x: unknown) => typeof x === 'string') : [] }
   } catch {
-    return { ...DEFAULTS }
+    return { ...DEFAULTS, trusted: [] }
   }
 }
 
@@ -27,6 +27,11 @@ if (q === 'light' || q === 'dark') settings.theme = q
 
 export function applyTheme() { document.documentElement.dataset.theme = settings.theme }
 watch(settings, (s) => { localStorage.setItem('mo.settings', JSON.stringify(s)); applyTheme() }, { deep: true })
+
+// 悬浮窗是独立窗口：主窗口改了皮肤后跟着变
+window.addEventListener('storage', (e) => {
+  if (e.key === 'mo.settings') Object.assign(settings, load())
+})
 
 export function resetSettings() { Object.assign(settings, { ...DEFAULTS, trusted: [] }) }
 

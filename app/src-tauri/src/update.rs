@@ -1,15 +1,19 @@
 //! 升级检查：先官方 GitHub Release，再镜像；10 秒超时、64 KB 上限；验签后才采信并缓存。
 
-use mowin_proto::update::{decide, merge, verify, Policy, Status};
+use mowin_proto::update::{decide, from_releases, merge, verify, Policy, Status};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 const REPO: &str = "https://github.com/luckySpro/moWinCleanBot";
 const MIRROR: &str = "https://gh-proxy.com/";
+const RELEASES_API: &str =
+    "https://api.github.com/repos/luckySpro/moWinCleanBot/releases?per_page=10";
 const LIMIT: usize = 64 * 1024;
+const RELEASES_LIMIT: usize = 1024 * 1024;
 
 pub fn download_page() -> String {
-    format!("{REPO}/releases/latest")
+    // 预览版不算 latest，直接打开版本列表
+    format!("{REPO}/releases")
 }
 
 fn bases() -> Vec<String> {
@@ -31,13 +35,13 @@ pub fn pubkey(app: &AppHandle) -> String {
         .to_string()
 }
 
-async fn fetch(c: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
+async fn fetch(c: &reqwest::Client, url: &str, limit: usize) -> Result<Vec<u8>, String> {
     let r = c.get(url).send().await.map_err(|e| e.to_string())?;
     if !r.status().is_success() {
         return Err(format!("HTTP {}", r.status()));
     }
     let b = r.bytes().await.map_err(|e| e.to_string())?;
-    if b.len() > LIMIT {
+    if b.len() > limit {
         return Err("响应过大".into());
     }
     Ok(b.to_vec())
@@ -58,6 +62,7 @@ pub async fn check(app: &AppHandle) -> Status {
         .and_then(|b| serde_json::from_slice(&b).ok());
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
+        .user_agent("moCleanBot") // GitHub API 要求带 User-Agent
         .build()
     {
         Ok(c) => c,
@@ -68,10 +73,12 @@ pub async fn check(app: &AppHandle) -> Status {
         }
     };
     let mut last_err = String::from("无法连接");
-    for base in bases() {
+    // 没配置升级公钥时策略一定验不过，不必去下载
+    let policy_bases = if key.is_empty() { vec![] } else { bases() };
+    for base in policy_bases {
         let (body, sig) = match (
-            fetch(&client, &format!("{base}policy.json")).await,
-            fetch(&client, &format!("{base}policy.json.sig")).await,
+            fetch(&client, &format!("{base}policy.json"), LIMIT).await,
+            fetch(&client, &format!("{base}policy.json.sig"), LIMIT).await,
         ) {
             (Ok(b), Ok(s)) => (b, s),
             (Err(e), _) | (_, Err(e)) => {
@@ -96,12 +103,18 @@ pub async fn check(app: &AppHandle) -> Status {
         }
     }
     // 网络失败本身不强制，但已认证缓存里的最低版本仍然有效
-    match cached {
-        Some(p) => match decide(&current, &p) {
-            s @ Status::Required { .. } => s,
-            _ => Status::Unknown { reason: last_err },
-        },
-        None => Status::Unknown { reason: last_err },
+    if let Some(p) = cached {
+        if let s @ Status::Required { .. } = decide(&current, &p) {
+            return s;
+        }
+    }
+    // 配了公钥的版本只认已签名的策略，验不过就如实报失败，不拿未签名的发布列表顶替
+    if !key.is_empty() {
+        return Status::Unknown { reason: last_err };
+    }
+    match fetch(&client, RELEASES_API, RELEASES_LIMIT).await {
+        Ok(b) => from_releases(&current, &b),
+        Err(reason) => Status::Unknown { reason },
     }
 }
 

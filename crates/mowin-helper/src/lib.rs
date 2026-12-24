@@ -285,6 +285,7 @@ impl<S: SystemOps, P: Platform> Handler<S, P> {
                 let s = self.executor().run(&label, actions, restore_point);
                 emit(Event::Session {
                     session: serde_json::to_value(&s).unwrap_or_default(),
+                    errors: vec![],
                 });
                 self.sessions.insert(s.id.clone(), s);
             }
@@ -304,10 +305,8 @@ impl<S: SystemOps, P: Platform> Handler<S, P> {
                 };
                 emit(Event::Session {
                     session: serde_json::to_value(&s).unwrap_or_default(),
+                    errors,
                 });
-                if !errors.is_empty() {
-                    Self::err(emit, ErrorCode::Internal, errors.join("；"));
-                }
                 self.sessions.insert(session_id, s);
             }
             Request::ListSessions => {

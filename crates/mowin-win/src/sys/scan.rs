@@ -24,7 +24,11 @@ pub fn process_facts(sig: &mut SigCache) -> Vec<ProcFacts> {
         .map(|p| ProcFacts {
             pid: p.pid,
             name: p.name.clone(),
-            signature: p.path.as_deref().map(|x| sig.get(x).0).unwrap_or_default(),
+            signature: p
+                .path
+                .as_deref()
+                .map(|x| sig.signature(x))
+                .unwrap_or_default(),
             path: p.path.clone(),
             has_visible_window: visible.contains(&p.pid),
             is_service: Some(p.ppid) == services_pid,
@@ -35,18 +39,27 @@ pub fn process_facts(sig: &mut SigCache) -> Vec<ProcFacts> {
 
 /// 签名与哈希缓存（按小写路径）。
 #[derive(Default)]
-pub struct SigCache(HashMap<String, (Signature, Option<String>)>);
+pub struct SigCache {
+    sigs: HashMap<String, Signature>,
+    hashes: HashMap<String, Option<String>>,
+}
 
 impl SigCache {
+    /// 只验签名。急救提速用这个，不必为每个进程读完整个文件算哈希。
+    pub fn signature(&mut self, path: &str) -> Signature {
+        self.sigs
+            .entry(path.to_lowercase())
+            .or_insert_with(|| signature::verify(Path::new(path)))
+            .clone()
+    }
+
     pub fn get(&mut self, path: &str) -> (Signature, Option<String>) {
-        let key = path.to_lowercase();
-        if let Some(v) = self.0.get(&key) {
-            return v.clone();
-        }
-        let p = Path::new(path);
-        let v = (signature::verify(p), crate::sha256_file(p).ok());
-        self.0.insert(key, v.clone());
-        v
+        let hash = self
+            .hashes
+            .entry(path.to_lowercase())
+            .or_insert_with(|| crate::sha256_file(Path::new(path)).ok())
+            .clone();
+        (self.signature(path), hash)
     }
 }
 

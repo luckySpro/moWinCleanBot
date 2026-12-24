@@ -38,7 +38,7 @@ const EXTRA = {
   "res.score": ["电脑健康分", "電腦健康分", "Health score", "健康スコア"],
   "res.after": ["处理后预计 {s} 分", "處理後預計 {s} 分", "About {s} after fixing", "修復後は約 {s} 点"],
   "res.fix": ["一键处理 {n} 项", "一鍵處理 {n} 項", "Fix {n} items", "{n} 件をまとめて処理"],
-  "res.safe": ["先建还原点 · 文件只隔离不删除 · 全部可撤销", "先建還原點 · 檔案只隔離不刪除 · 全部可撤銷", "Restore point first · quarantine, never delete · all undoable", "復元ポイント作成 · 削除せず隔離 · すべて元に戻せます"],
+  "res.safe": ["先建还原点 · 文件只隔离不删除 · 除结束进程和卸载外都可撤销", "先建還原點 · 檔案只隔離不刪除 · 除結束程序和解除安裝外都可撤銷", "Restore point first · files quarantined, not deleted · undoable except ended processes and uninstalls", "復元ポイントを作成 · ファイルは隔離のみ · プロセス終了とアンインストール以外は元に戻せます"],
   "res.need": ["需要处理", "需要處理", "To fix", "要対応"],
   "res.switchHint": ["开关打开 = 一键处理时包含这一类", "開關打開 = 一鍵處理時包含這一類", "Switch on = include this category", "オン = まとめて処理に含める"],
   "res.sel": ["已选 {n} 项 · 来自 {c} 类", "已選 {n} 項 · 來自 {c} 類", "{n} selected in {c} categories", "{c} 分類から {n} 件選択"],
@@ -56,7 +56,7 @@ const EXTRA = {
   "g.optimize": ["系统服务优化", "系統服務最佳化", "Service tuning", "サービス最適化"],
   "g.unknown": ["待云端分析", "待雲端分析", "Awaiting cloud", "クラウド分析待ち"],
   "gd.optimize": ["微软自带、家用基本用不到的服务；只改为手动启动，随时还原", "微軟內建、家用基本用不到的服務；只改為手動啟動，隨時還原", "Built-in services most home PCs never use. Set to Manual, reversible.", "家庭ではほぼ不要な標準サービス。手動に変更、元に戻せます。"],
-  "gd.unknown": ["本地规则没覆盖，等服务端 AI 给出处理方法，暂不处理", "本機規則未涵蓋，等伺服器 AI 給出處理方法，暫不處理", "Not covered by local rules; waiting for server-side AI.", "ローカル規則外。サーバーの AI 分析待ち。"],
+  "gd.unknown": ["本地规则没覆盖；这个版本还没接通云端分析，所以只列出、不处理", "本機規則未涵蓋；這個版本尚未接通雲端分析，所以只列出、不處理", "Not covered by local rules. Cloud analysis isn't connected in this version, so these are only listed.", "ローカル規則外。この版ではクラウド分析に未接続のため、表示のみです。"],
   "dr.rec": ["推荐项", "推薦項", "Recommended", "おすすめ"],
   "dr.all": ["全部", "全部", "All", "すべて"],
   "dr.none": ["全不选", "全不選", "None", "なし"],
@@ -66,8 +66,25 @@ const EXTRA = {
   "tag.optional": ["按需", "按需", "Optional", "任意"],
   "tag.conflict": ["会拦截修复", "會攔截修復", "Blocks repairs", "修復を妨害"],
   "done.title": ["处理完成", "處理完成", "All done", "完了しました"],
-  "done.sub": ["共处理 {n} 项，都可以在「历史」里撤销", "共處理 {n} 項，都可以在「歷史」裡撤銷", "{n} items handled. Undo any of them from History.", "{n} 件処理。履歴から元に戻せます。"],
+  "done.sub": ["完成了 {n} 个动作，能撤销的都在「历史」里", "完成了 {n} 個動作，能撤銷的都在「歷史」裡", "{n} actions completed. Reversible ones can be undone from History.", "{n} 件の操作を完了。元に戻せるものは履歴から戻せます。"],
   "set.autoBoost": ["打开时自动提速（推荐）", "開啟時自動提速（建議）", "Boost automatically on launch (recommended)", "起動時に自動で高速化（推奨）"],
+  "boost.fail": ["这次没能提速", "這次沒能提速", "Boost didn't run", "高速化できませんでした"],
+  "boost.failHint": ["需要同意一次管理员权限才能挂起进程和体检。现在还没有改动任何东西。", "需要同意一次系統管理員權限才能暫停程序和體檢。目前還沒有變更任何東西。", "Administrator permission is needed to pause processes and run the checkup. Nothing has been changed.", "プロセスの停止とチェックには管理者権限が必要です。まだ何も変更していません。"],
+  "boost.nothing": ["后台很干净", "背景很乾淨", "Background looks clean", "バックグラウンドは良好です"],
+  "boost.ask": ["还有 {n} 个有签名的后台软件在运行，要不要挂起由你决定", "還有 {n} 個有簽章的背景軟體在執行，要不要暫停由你決定", "{n} signed background apps are running. Pause them if you like", "署名付きのバックグラウンドアプリが {n} 個動作中。停止するかはお任せします"],
+  "boost.pause": ["挂起", "暫停", "Pause", "停止"],
+  "boost.resumeWait": ["正在恢复，体检进行中时要等它结束才会生效…", "正在恢復，體檢進行中時要等它結束才會生效…", "Resuming. If a checkup is running, this takes effect when it ends…", "再開中。チェック中の場合は終了後に反映されます…"],
+  "btn.resume": ["恢复","恢復","Resume","再開"],
+  "btn.retry": ["重试", "重試", "Try again", "再試行"],
+  "scan.failed": ["深度体检没有完成", "深度體檢沒有完成", "Checkup didn't finish", "チェックを完了できませんでした"],
+  "scan.clean": ["没有发现问题", "沒有發現問題", "No issues found", "問題は見つかりませんでした"],
+  "conflict.opened": ["已打开官方卸载程序。卸载完成后点「重新体检」。", "已開啟官方解除安裝程式。完成後點「重新體檢」。", "The official uninstaller is open. Run the checkup again when it finishes.", "公式アンインストーラーを開きました。完了後に再チェックしてください。"],
+  "done.failed": ["{n} 项没有完成，原因见下方", "{n} 項沒有完成，原因見下方", "{n} not completed, see below", "{n} 件は未完了。下記を確認してください"],
+  "set.err.empty": ["请先填写路径", "請先填寫路徑", "Enter a path first", "パスを入力してください"],
+  "set.err.dup": ["这一条已经添加过", "這一條已經新增過", "Already in the list", "すでに追加されています"],
+  "set.err.too_broad": ["范围太大，不能信任整个磁盘", "範圍太大，不能信任整個磁碟", "Too broad: a whole drive can't be trusted", "範囲が広すぎます。ドライブ全体は指定できません"],
+  "float.idle": ["墨小净待命中", "墨小淨待命中", "moCleanBot is ready", "墨小浄 待機中"],
+  "float.idleHint": ["当前没有正在进行的任务", "目前沒有正在進行的任務", "No task is running", "実行中のタスクはありません"],
 } as const
 function extra(i: number) { return Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v[i]])) as { [K in keyof typeof EXTRA]: string } }
 
@@ -222,6 +239,9 @@ function detect(): Lang {
 
 const q = new URLSearchParams(location.search).get('lang') as Lang | null
 export const lang = ref<Lang>(q && q in dicts ? q : detect())
+window.addEventListener('storage', (e) => {
+  if (e.key === 'mo.lang' && e.newValue && e.newValue in dicts) lang.value = e.newValue as Lang
+})
 export function setLang(l: Lang) { lang.value = l; localStorage.setItem('mo.lang', l); document.documentElement.lang = l }
 
 const dict = computed(() => dicts[lang.value])

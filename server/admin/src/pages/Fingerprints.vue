@@ -10,7 +10,9 @@ const data = ref<any>({ items: [], total: 0 })
 const open = ref('')
 async function load() { data.value = await api.get(`/fingerprints${qs(q)}`) }
 onMounted(load)
-watch(() => [q.status, q.verdict, q.page], load)
+// 换筛选条件时回到第一页，否则会停在不存在的页码上
+watch(() => [q.status, q.verdict], () => { if (q.page) q.page = 0; else load() })
+watch(() => q.page, load)
 </script>
 
 <template>

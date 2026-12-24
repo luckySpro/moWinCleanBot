@@ -26,7 +26,7 @@ const split = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 
 function blank() {
   return { id: 'R-', name: '', reason_zh: '', verdict: 'pup', confidence: 0.9, kinds: [] as string[], signer: '', target: '', location: '', sha256: '',
-    name_regex: '', command_line_contains: '', extra: '', steps: [] as string[], app_id: '', note: '', status: 'draft' }
+    name_regex: '', command_line_contains: '', extra: '', steps: [] as string[], app_id: '', note: '', status: 'draft', tags: '', checked: '' }
 }
 function edit(r: any) {
   const m = r.rule.match
@@ -37,6 +37,7 @@ function edit(r: any) {
     extra: Object.entries(m.extra ?? {}).map(([k, v]) => `${k} = ${v}`).join('\n'),
     steps: [...r.steps], app_id: r.app_id ?? '', note: r.note, status: r.status, executed: r.executed, undone: r.undone,
     retired_reason: r.retired_reason,
+    tags: (r.rule.tags ?? []).join(' '), checked: r.rule.checked == null ? '' : String(r.rule.checked),
   }
   isNew.value = false
 }
@@ -47,7 +48,8 @@ function body() {
   const extra: Record<string, string> = {}
   for (const l of split(e.extra)) { const i = l.indexOf('='); if (i > 0) extra[l.slice(0, i).trim()] = l.slice(i + 1).trim() }
   return {
-    rule: { id: e.id.trim(), name: e.name, reason_zh: e.reason_zh, verdict: e.verdict, confidence: Number(e.confidence),
+    rule: { tags: e.tags.split(/[\s,，]+/).filter(Boolean), checked: e.checked === '' ? null : e.checked === 'true',
+      id: e.id.trim(), name: e.name, reason_zh: e.reason_zh, verdict: e.verdict, confidence: Number(e.confidence),
       match: { kinds: e.kinds, signer: split(e.signer), target: split(e.target), location: split(e.location), sha256: split(e.sha256),
         name_regex: e.name_regex.trim() || null, command_line_contains: split(e.command_line_contains), extra } },
     steps: e.steps, app_id: e.app_id || null, note: e.note,
@@ -148,6 +150,8 @@ function toggle(list: string[], s: string) { const i = list.indexOf(s); if (i >=
             </div>
           </div>
           <div class="grid2">
+            <label class="field">默认勾选<select v-model="editing.checked"><option value="">按判定（只有恶意项勾选）</option><option value="true">勾选</option><option value="false">不勾选</option></select></label>
+            <label class="field">标签（空格分隔；conflict 会在客户端顶部提示，recommended / optional 是优化档位）<input v-model="editing.tags" /></label>
             <label class="field">所属应用<select v-model="editing.app_id"><option value="">无</option><option v-for="a in apps" :key="a.id" :value="a.id">{{ a.name }}</option></select></label>
             <label class="field">内部备注<input v-model="editing.note" /></label>
           </div>

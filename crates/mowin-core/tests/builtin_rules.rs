@@ -60,6 +60,11 @@ fn hosts_blocking_security_vendor() {
     f.extra
         .insert("line".into(), "127.0.0.1 update.microsoft.com".into());
     assert_eq!(engine().assess(&f).verdict, Verdict::Malicious);
+    // 用 hosts 屏蔽广告域名不是劫持，不能默认勾选删除
+    for h in ["mi.gdt.qq.com", "reset.example.com", "savgames.com"] {
+        f.extra.insert("host".into(), h.into());
+        assert_ne!(engine().assess(&f).verdict, Verdict::Malicious, "{h}");
+    }
 }
 
 #[test]

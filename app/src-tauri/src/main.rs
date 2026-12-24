@@ -202,11 +202,22 @@ fn main() {
     }
     b.manage(HelperState::default())
         .on_window_event(|w, e| {
-            // 关闭主窗口即退出（助手会随父进程退出）；悬浮窗不能单独关闭
-            if let tauri::WindowEvent::CloseRequested { .. } = e {
-                if w.label() == "main" {
-                    w.app_handle().exit(0);
+            let main = w.label() == "main";
+            match e {
+                // 关闭主窗口即退出（助手会随父进程退出）
+                tauri::WindowEvent::CloseRequested { .. } if main => w.app_handle().exit(0),
+                // 悬浮窗只隐藏不销毁（Alt+F4），否则之后再也打不开
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    let _ = w.hide();
                 }
+                // 从任务栏切回主窗口时收起悬浮窗
+                tauri::WindowEvent::Focused(true) if main => {
+                    if let Some(f) = w.app_handle().get_webview_window("float") {
+                        let _ = f.hide();
+                    }
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![

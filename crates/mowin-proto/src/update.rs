@@ -27,6 +27,9 @@ pub enum Status {
         current: String,
         latest: String,
         notes: String,
+        /// true：只能去下载页手动更新（没有签名升级通道）。
+        #[serde(default)]
+        manual: bool,
     },
     Required {
         current: String,
@@ -118,6 +121,7 @@ pub fn decide(current: &str, p: &Policy) -> Status {
             current: current.into(),
             latest: p.version.clone(),
             notes: p.notes.clone(),
+            manual: false,
         }
     } else {
         Status::UpToDate {
@@ -126,10 +130,70 @@ pub fn decide(current: &str, p: &Policy) -> Status {
     }
 }
 
+/// 没有签名策略时的退路：看 GitHub Releases 列表里最新的、带 Windows 客户端的版本。
+/// 这份列表没有签名，所以只用来提示，绝不会变成强制升级。
+pub fn from_releases(current: &str, json: &[u8]) -> Status {
+    let unknown = |r: &str| Status::Unknown { reason: r.into() };
+    let Ok(list) = serde_json::from_slice::<Vec<serde_json::Value>>(json) else {
+        return unknown("版本列表格式错误");
+    };
+    let Ok(cur) = parse(current) else {
+        return unknown("版本号无法解析");
+    };
+    let newest = list
+        .iter()
+        .filter(|r| r["draft"].as_bool() != Some(true))
+        .filter(|r| {
+            r["assets"].as_array().is_some_and(|a| {
+                a.iter()
+                    .any(|x| x["name"].as_str().is_some_and(|n| n.ends_with(".exe")))
+            })
+        })
+        .filter_map(|r| Some((parse(r["tag_name"].as_str()?).ok()?, r)))
+        .max_by(|a, b| a.0.cmp(&b.0));
+    match newest {
+        Some((v, r)) if v > cur => Status::Optional {
+            current: current.into(),
+            latest: v.to_string(),
+            notes: r["body"]
+                .as_str()
+                .unwrap_or_default()
+                .chars()
+                .take(600)
+                .collect(),
+            manual: true,
+        },
+        Some(_) => Status::UpToDate {
+            current: current.into(),
+        },
+        None => unknown("没有找到已发布的版本"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    #[test]
+    fn releases_only_hint_and_need_a_client_exe() {
+        let json = br#"[
+            {"tag_name":"v0.4.0","draft":false,"assets":[{"name":"server_linux-x64"}]},
+            {"tag_name":"v0.3.0","draft":false,"prerelease":true,"body":"n","assets":[{"name":"moCleanBot_0.3.0_x64.exe"}]},
+            {"tag_name":"v0.9.0","draft":true,"assets":[{"name":"a.exe"}]}
+        ]"#;
+        assert!(
+            matches!(from_releases("0.2.0", json), Status::Optional { latest, manual: true, .. } if latest == "0.3.0")
+        );
+        assert!(matches!(
+            from_releases("0.3.0", json),
+            Status::UpToDate { .. }
+        ));
+        assert!(matches!(
+            from_releases("0.2.0", b"{}"),
+            Status::Unknown { .. }
+        ));
+    }
 
     fn keypair() -> (String, minisign::SecretKey) {
         let kp = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
@@ -156,7 +220,8 @@ mod tests {
             Status::Optional {
                 current: "0.9.0".into(),
                 latest: "0.10.0".into(),
-                notes: String::new()
+                notes: String::new(),
+                manual: false,
             }
         );
         assert!(matches!(

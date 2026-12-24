@@ -44,6 +44,8 @@ export interface Session {
   createdAt: string
   restorePoint: boolean | null
   entries: SessionEntry[]
+  /** 本次撤销中失败的条目说明 */
+  errors?: string[]
 }
 
 export interface HelperInfo { helperVersion: string; rulepack: string; elevated: boolean; demo: boolean }
@@ -51,7 +53,7 @@ export interface HelperInfo { helperVersion: string; rulepack: string; elevated:
 export type UpdateStatus =
   | { kind: 'unknown'; reason: string }
   | { kind: 'up_to_date'; current: string }
-  | { kind: 'optional'; current: string; latest: string; notes: string }
+  | { kind: 'optional'; current: string; latest: string; notes: string; /** 只能去下载页手动更新 */ manual?: boolean }
   | { kind: 'required'; current: string; latest: string; minimum: string; notes: string }
 
 /** 执行过程中的广播，主窗口与悬浮窗都会收到。 */

@@ -46,6 +46,10 @@ export const state = reactive({
   before: null as SysStats | null,
   after: null as SysStats | null,
   boostMs: 0,
+  boostFailed: false,
+  scanFailed: false,
+  resuming: false,
+  notice: '',
   scanning: false,
   scanStage: '',
   scanPercent: 0,
@@ -65,6 +69,13 @@ export const groups = computed(() =>
     return { ...g, items, on: state.groupOn[g.id] ?? g.id !== 'unknown', selected: items.filter((i) => i.checked && i.actions.length) }
   }).filter((g) => g.items.length),
 )
+/** 真正的问题数：待云端分析的只是「不认识」，不能算作问题。 */
+export const problems = computed(() => issues.value.filter((p) => p.verdict !== 'unknown'))
+/** 有签名的后台软件：不自动挂起，列出来由用户点。 */
+export const askable = computed(() => {
+  const paused = new Set(state.suspended.map((s) => s.pid))
+  return state.boost.filter((b) => b.decision === 'ask' && !b.windowed && !paused.has(b.pid) && !isTrusted(b.path))
+})
 /** 一键处理时真正会执行的项目：所在类别打开、且本项勾选。 */
 export const toFix = computed(() => groups.value.filter((g) => g.on && g.id !== 'unknown').flatMap((g) => g.selected))
 export const conflicts = computed(() => issues.value.filter((p) => p.tags.includes('conflict')))
@@ -98,10 +109,14 @@ export const mascot = computed<MascotState>(() => {
   }
 })
 
+export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+let running = 0
 async function run<T>(f: () => Promise<T>): Promise<T | undefined> {
+  running++
   state.busy = true
   state.error = ''
-  try { return await f() } catch (e) { state.error = e instanceof Error ? e.message : String(e) } finally { state.busy = false }
+  try { return await f() } catch (e) { state.error = errText(e) } finally { state.busy = --running > 0 }
 }
 
 function publish(s: Partial<RunState>) {
@@ -110,20 +125,23 @@ function publish(s: Partial<RunState>) {
 }
 
 export async function ensureHelper() {
-  if (!state.helper) state.helper = await (await api()).start()
+  // 每次都调用：已连接时直接返回，连接断开过则会重新启动助手
+  state.helper = await (await api()).start()
 }
 
 /** 打开即提速：拿权限 → 记录负载 → 挂起建议项 → 再测负载 → 后台体检。 */
 export async function quickBoost() {
   const a = await api()
   state.phase = 'boosting'
+  state.boostFailed = false
   const t0 = performance.now()
   const ok = await run(async () => {
     state.before = await a.stats().catch(() => null)
     await ensureHelper()
     const list = await a.boostPlan()
     state.boost = list.map((b) => {
-      const decision = !settings.protectWindowed && b.windowed && b.decision === 'keep' ? 'ask' : b.decision
+      // 关掉「保护有窗口的程序」后，有窗口的也一并挂起；系统、安全软件和可信厂商始终是 keep
+      const decision = !settings.protectWindowed && b.windowed && b.decision === 'ask' ? 'suspend' : b.decision
       return { ...b, decision, checked: decision === 'suspend' && !isTrusted(b.path) }
     })
     const pick = state.boost.filter((b) => b.checked)
@@ -139,31 +157,41 @@ export async function quickBoost() {
     return true
   })
   state.boostMs = Math.round(performance.now() - t0)
+  state.boostFailed = !ok
   state.phase = 'boosted'
   if (ok) void startScan(false)
 }
 
-export async function resumeAll() {
+async function resume(pids: number[]) {
+  state.resuming = true
   await run(async () => {
-    const r = await (await api()).resume(state.suspended.map((s) => s.pid))
+    const r = await (await api()).resume(pids)
     state.suspended = state.suspended.filter((p) => !r.ok.includes(p.pid))
+    if (r.failed.length) throw new Error(r.failed.map((f) => f[1]).join('；'))
   })
+  state.resuming = false
 }
+export const resumeAll = () => resume(state.suspended.map((s) => s.pid))
+export const resumeOne = (pid: number) => resume([pid])
 
-export async function resumeOne(pid: number) {
+export async function suspendOne(b: BoostItem) {
   await run(async () => {
-    const r = await (await api()).resume([pid])
-    state.suspended = state.suspended.filter((p) => !r.ok.includes(p.pid))
+    const r = await (await api()).suspend([b.pid])
+    if (r.failed.length) throw new Error(r.failed[0][1])
+    state.suspended.push({ pid: b.pid, name: b.name })
   })
 }
 
 /** 体检；`show` 为 true 时直接切到结果页（重新体检），否则留在提速页后台跑。 */
 export async function startScan(show = true) {
+  if (state.scanning) return
   state.scanning = true
+  state.scanFailed = false
+  state.notice = ''
   state.scanStage = ''
   state.scanPercent = 0
   if (show) state.phase = 'boosted'
-  await run(async () => {
+  const ok = await run(async () => {
     await ensureHelper()
     const items = await (await api()).scan((p) => {
       state.scanStage = p.stage
@@ -176,8 +204,10 @@ export async function startScan(show = true) {
     })
     state.groupOn = {}
     state.scannedAt = Date.now()
-    publish({ phase: 'alert', title: t('step.plan'), detail: t('res.found', { n: issues.value.length }), percent: 100 })
+    publish({ phase: 'alert', title: t('step.plan'), detail: t('res.found', { n: problems.value.length }), percent: 100 })
+    return true
   })
+  state.scanFailed = !ok
   state.scanning = false
 }
 
@@ -196,7 +226,7 @@ export async function doFix() {
   state.phase = 'fixing'
   state.fixPercent = 0
   const a = await api()
-  if (settings.autoFloat) void a.showFloat()
+  if (settings.autoFloat) void a.showFloat().catch(() => {})
   const label = chosen.map((c) => c.name).slice(0, 3).join('、') + (chosen.length > 3 ? ` +${chosen.length - 3}` : '')
   const timer = setInterval(() => {
     state.fixPercent = Math.min(95, state.fixPercent + 7)
@@ -214,10 +244,13 @@ export async function doFix() {
     state.phase = 'results'
     publish({ phase: 'alert', title: t('say.error', { msg: '' }), detail: state.error, percent: 0 })
   }
+  // 自动缩到悬浮窗的，播完 3 秒结果后自动展开主窗口
+  if (settings.autoFloat) setTimeout(() => void a.focusMain().catch(() => {}), 3000)
 }
 
 export function rescan() {
   state.lastSession = null
   state.plan = []
+  state.scannedAt = 0
   void startScan(true)
 }
