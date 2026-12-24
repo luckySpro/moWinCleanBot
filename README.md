@@ -21,6 +21,10 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 | --- | --- |
 | ![胶囊](docs/screenshots/app-float-capsule-dark.png) ![球](docs/screenshots/app-float-orb-dark.png) | ![强制升级](docs/screenshots/app-update-required-dark.png) |
 
+| 文件整理：内容相同的留一份 | 同一文件的多个版本，旧版归档 |
+| --- | --- |
+| ![重复文件](docs/screenshots/app-files-same-dark.png) | ![多版本](docs/screenshots/app-files-version-dark.png) |
+
 更多：[浅色结果](docs/screenshots/app-results-light.png) · [浅色提速](docs/screenshots/app-boost-light.png) · [设置](docs/screenshots/app-settings-dark.png) · [历史](docs/screenshots/app-history-dark.png) · [窄屏](docs/screenshots/app-narrow-dark.png) · [关闭自动提速时的首屏](docs/screenshots/app-start-dark.png) · [界面 v2 效果图](docs/design/v2.html)
 
 ## 结构
@@ -32,6 +36,7 @@ Windows 桌面 AI 清理机器人：一键急救提速，查清并修复浏览�
 | `crates/mowin-win` | Windows 扫描与系统操作（进程挂起、注册表、服务、计划任务、浏览器、签名） |
 | `crates/mowin-remedy` | 修复执行器：备份、隔离区、撤销日志、还原点 |
 | `crates/mowin-helper` | 提权助手（管理员），只经命名管道接受类型化请求；发行时合并进主程序，同一个 exe 带 `--pipe` 参数以管理员身份运行 |
+| `crates/mowin-files` | 文件整理：内容相同 / 多个版本 / 只是同名的查找，移走与归档可撤销；普通权限、只在本机运行 |
 | `crates/mowin-rulepack` | 规则包签名工具 |
 | `app/` | Tauri 2 + Vue 3 界面（普通权限），主窗口 + 悬浮窗 |
 | `server/` | 服务端单文件（Axum + SQLite）：云端判定、规则与特征管理、用户/设备/额度、支付，内嵌 Vue 管理后台，见 [server/README.md](server/README.md) |

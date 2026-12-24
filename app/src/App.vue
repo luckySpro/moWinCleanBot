@@ -13,8 +13,10 @@ import CategoryDrawer from './components/CategoryDrawer.vue'
 import HistoryPanel from './components/HistoryPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
 import UpdateDialog from './components/UpdateDialog.vue'
+import FilesView from './files/FilesView.vue'
+import { ft } from './files/i18n'
 
-type Tab = 'home' | 'history' | 'settings'
+type Tab = 'home' | 'files' | 'history' | 'settings'
 const q = new URLSearchParams(location.search)
 const tab = ref<Tab>((q.get('tab') as Tab) ?? 'home')
 const update = ref<UpdateStatus | null>(null)
@@ -41,6 +43,7 @@ onMounted(async () => {
 
 const doneCount = computed(() => state.lastSession?.entries.filter((e) => e.status === 'done').length ?? 0)
 const crumb = computed(() => {
+  if (tab.value === 'files') return ft('nav')
   if (tab.value !== 'home') return t(`nav.${tab.value}`)
   switch (state.phase) {
     case 'start': case 'boosting': case 'boosted': return t('boost.title')
@@ -64,6 +67,7 @@ function goResults() { state.phase = 'results' }
     <nav class="rail" :aria-label="t('app')">
       <div class="logo" :title="t('app')"><Mascot state="idle" mini /></div>
       <button :class="{ on: tab === 'home' }" :aria-label="t('nav.home')" :title="t('nav.home')" @click="tab = 'home'"><Icon name="home" /></button>
+      <button :class="{ on: tab === 'files' }" :aria-label="ft('nav')" :title="ft('nav')" @click="tab = 'files'"><Icon name="files" /></button>
       <button :class="{ on: tab === 'history' }" :aria-label="t('nav.history')" :title="t('nav.history')" @click="tab = 'history'"><Icon name="hist" /></button>
       <span class="sp" />
       <button :aria-label="settings.theme === 'dark' ? t('btn.theme.light') : t('btn.theme.dark')" @click="settings.theme = settings.theme === 'dark' ? 'light' : 'dark'">{{ settings.theme === 'dark' ? '☾' : '☀' }}</button>
@@ -96,6 +100,7 @@ function goResults() { state.phase = 'results' }
             </div>
           </div>
         </template>
+        <FilesView v-else-if="tab === 'files'" />
         <HistoryPanel v-else-if="tab === 'history'" />
         <SettingsPanel v-else />
       </main>

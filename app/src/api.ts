@@ -24,7 +24,7 @@ export interface Api {
   isDemo: boolean
 }
 
-function hasTauri(): boolean {
+export function hasTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 

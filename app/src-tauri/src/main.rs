@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod files;
 mod helper;
 mod update;
 
@@ -201,6 +202,7 @@ fn main() {
         b = b.plugin(tauri_plugin_updater::Builder::new().build());
     }
     b.manage(HelperState::default())
+        .manage(files::FilesState::default())
         .on_window_event(|w, e| {
             // 关闭主窗口即退出（助手会随父进程退出）；悬浮窗不能单独关闭
             if let tauri::WindowEvent::CloseRequested { .. } = e {
@@ -223,7 +225,16 @@ fn main() {
             install_update,
             open_download_page,
             show_float,
-            focus_main
+            focus_main,
+            files::files_roots,
+            files::files_pick,
+            files::files_scan,
+            files::files_cancel,
+            files::files_apply,
+            files::files_sessions,
+            files::files_undo,
+            files::files_purge,
+            files::files_reveal
         ])
         .run(tauri::generate_context!())
         .expect("墨小净启动失败");

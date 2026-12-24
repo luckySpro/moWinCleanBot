@@ -3,9 +3,11 @@ import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import { t } from '../i18n'
 import type { Session } from '../types'
+import FileHistory from '../files/FileHistory.vue'
 
 const list = ref<Session[]>([])
 const err = ref('')
+const fileCount = ref(0)
 async function load() { list.value = await (await api()).sessions() }
 async function undo(s: Session, i?: number) {
   err.value = ''
@@ -20,7 +22,7 @@ onMounted(load)
 <template>
   <div>
     <p v-if="err" class="err">{{ err }}</p>
-    <p v-if="!list.length" class="muted">{{ t('hist.empty') }}</p>
+    <p v-if="!list.length && !fileCount" class="muted">{{ t('hist.empty') }}</p>
     <article v-for="s in list" :key="s.id" class="sess">
       <header>
         <div><b>{{ s.label }}</b><div class="muted small">{{ new Date(s.createdAt).toLocaleString() }} · {{ s.restorePoint ? t('hist.rp') : t('hist.norp') }}</div></div>
@@ -34,6 +36,7 @@ onMounted(load)
         </li>
       </ul>
     </article>
+    <FileHistory @count="fileCount = $event" />
   </div>
 </template>
 
